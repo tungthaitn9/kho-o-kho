@@ -1,0 +1,15 @@
+# phụ thuộc & bản build
+node_modules/
+.next/
+out/
+video/out/
+*.tsbuildinfo
+
+# bí mật — không bao giờ commit
+.env*
+!.env.example
+
+# máy cục bộ
+.vercel/
+.DS_Store
+*.log

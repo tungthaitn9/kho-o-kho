@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { motion, useAnimationControls } from "motion/react";
+import { useEffect, useState } from "react";
+import { useCart } from "@/components/cart/CartProvider";
+import { site } from "@/lib/site";
+
+export function Header() {
+  const { count, bump } = useCart();
+  const controls = useAnimationControls();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (bump > 0) controls.start({ scale: [1, 1.35, 0.9, 1], rotate: [0, -12, 8, 0], transition: { duration: 0.6 } });
+  }, [bump, controls]);
+
+  return (
+    <header
+      data-accent-scope
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-500 ${scrolled ? "border-b border-cream/10 bg-ink/90" : "border-b border-transparent"}`}
+    >
+      <div className={`mx-auto flex max-w-7xl items-center justify-between px-5 transition-[padding] duration-500 md:px-8 ${scrolled ? "py-2.5" : "py-4"}`}>
+        <Link href="/" className="group flex items-center gap-2" aria-label={`${site.name} — trang chủ`}>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-ink transition-colors duration-700">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+              <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9z" fill="currentColor" />
+            </svg>
+          </span>
+          <span className="font-display text-lg font-extrabold tracking-tight">{site.name}</span>
+        </Link>
+
+        <nav className="hidden items-center gap-8 text-sm text-cream/80 md:flex" aria-label="Điều hướng chính">
+          <Link href="/san-pham" className="hover:text-cream">Sản phẩm</Link>
+          <Link href="/#quy-trinh" className="hover:text-cream">Quy trình</Link>
+          <Link href="/san-pham/hop-qua-tet-dac-san-kho" className="hover:text-cream">Quà Tết</Link>
+          <Link href="/lien-he" className="hover:text-cream">Liên hệ</Link>
+        </nav>
+
+        <motion.div animate={controls} id="cart-icon">
+          <Link
+            href="/gio-hang"
+            className="relative flex h-11 items-center gap-2 rounded-full border border-cream/15 bg-ink/70 px-4 text-sm hover:border-accent"
+            aria-label={`Giỏ hàng, ${count} sản phẩm`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z" />
+              <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+            </svg>
+            <span className="hidden sm:inline">Giỏ hàng</span>
+            <span className="grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-ink transition-colors duration-700">
+              {count}
+            </span>
+          </Link>
+        </motion.div>
+      </div>
+    </header>
+  );
+}

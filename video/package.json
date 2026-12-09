@@ -1,0 +1,22 @@
+{
+  "name": "kho-video",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "studio": "npm run sync && remotion studio",
+    "sync": "node scripts/sync-products.mjs",
+    "render:hero": "npm run sync && remotion render HeroLoop ../web/public/videos/hero.mp4 && remotion still HeroLoop ../web/public/videos/hero-poster.jpg --frame=60",
+    "render:reel": "remotion render ProductReel out/reel.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}

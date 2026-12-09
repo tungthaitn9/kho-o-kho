@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #14100d;
+  --ink-2: #1f1813;
+  --cream: #f4ebdd;
+  --muted: #b9a993;
+  --accent: #e0452b;
+  --accent-deep: #5a140a;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-cream: var(--cream);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+/* Vân giấy: nền tĩnh nằm DƯỚI nội dung (không phủ lớp fixed lên toàn trang — rất tốn GPU) */
+html {
+  background-color: var(--ink);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.06'/></svg>");
+  color: var(--cream);
+  color-scheme: dark;
+}
+
+body {
+  overflow-x: clip;
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--cream) 30%, transparent);
+}
+
+/* Marquee vô hạn */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+.marquee:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Lơ lửng — CSS keyframes chạy trên compositor */
+@keyframes jar-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0);
+  }
+}
+.jar-float {
+  animation: jar-float 4.5s ease-in-out infinite;
+  will-change: transform;
+}
+/* Dừng animation nền khi Stage ra khỏi màn hình / tab ẩn */
+/* Hạt nguyên liệu trôi nhẹ (chỉ khi mẫu bật "trôi nhẹ") */
+@keyframes particle-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(6px, -12px, 0) rotate(8deg);
+  }
+}
+.particle-drift {
+  animation: particle-drift 5s ease-in-out infinite;
+  will-change: transform;
+}
+[data-paused] .jar-float,
+[data-paused] .particle-drift,
+[data-paused] .smoke {
+  animation-play-state: paused;
+}
+
+/* Khói / hơi nóng */
+@keyframes smoke {
+  0% {
+    transform: translateY(20px) scale(0.9);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(-120px) scale(1.4);
+    opacity: 0;
+  }
+}
+.smoke {
+  animation: smoke 6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+/* View transition: hũ biến hình từ landing sang trang chi tiết */
+::view-transition-group(.morph) {
+  animation-duration: 550ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  40% {
+    filter: blur(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Trang admin: ẩn header, footer, nút liên hệ của web bán hàng */
+body:has([data-admin]) [data-site-chrome] {
+  display: none;
+}
