@@ -1,4 +1,4 @@
-# Khô Ăn Liền: Landing page + trang chi tiết sản phẩm
+# Khờ Ô Khô: Landing page + trang chi tiết sản phẩm
 
 Dự án web bán **khô đóng hộp, ăn liền** (khô bò, khô gà, khô mực, cá khô…).
 
@@ -31,6 +31,13 @@ cd web && npm install && npm run dev      # http://localhost:3000
 cd video && npm install && npm run studio   # xem/chỉnh video Remotion
 cd video && npm run render:hero             # xuất video ra web/public/videos/hero.mp4
 ```
+
+## Triển khai (Vercel)
+
+- Web: https://kho-o-kho.vercel.app. Project Vercel `kho-o-kho`, thư mục gốc `web`.
+- Đẩy code lên nhánh `main` → Vercel tự deploy production. Nhánh khác → bản xem trước.
+- Biến môi trường đặt trên Vercel (Settings → Environment Variables), không commit `.env*`.
+- Đổi sản phẩm trong admin xong muốn video cập nhật: `cd video && npm run render:hero`, rồi commit `web/public/videos/`.
 
 ## Cấu trúc
 
