@@ -12,7 +12,7 @@ val() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | sed -e 's/^["'\'']
 put() {
   local name="$1" value="$2"
   if [ -z "$value" ]; then echo "✗ $name: trống trong $ENV_FILE — bỏ qua"; return; fi
-  printf '%s' "$value" | "$GH" secret set "$name" --body - >/dev/null && echo "✓ $name"
+  printf '%s' "$value" | "$GH" secret set "$name" >/dev/null && echo "✓ $name"
 }
 
 put SUPABASE_URL              "$(val NEXT_PUBLIC_SUPABASE_URL)"
