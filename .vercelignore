@@ -3,7 +3,7 @@
 **/.next
 **/node_modules
 .vercel
-video
-docs
-supabase
+/video
+/docs
+/supabase
 *.log
