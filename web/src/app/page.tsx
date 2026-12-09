@@ -60,7 +60,9 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={[itemList, faqLd] as never} />
-      <ProductStage products={onStage} configs={resolveConfigs(onStage, stage)} settings={stage.settings} />
+      {onStage.length > 0 && (
+        <ProductStage products={onStage} configs={resolveConfigs(onStage, stage)} settings={stage.settings} />
+      )}
       <Marquee />
       <ProductGrid products={products} />
       <Story />

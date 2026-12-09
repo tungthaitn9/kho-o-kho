@@ -49,7 +49,6 @@ export function ProductForm({
 }) {
   const [state, action, pending] = useActionState(saveProduct, null);
   const [shortLen, setShortLen] = useState(p.short_desc?.length ?? 0);
-  const defaultId = p.product_variants.find((v) => v.is_default)?.id ?? p.product_variants[0]?.id;
 
   return (
     <form
@@ -102,33 +101,7 @@ export function ProductForm({
           </Field>
         </Card>
 
-        <Card className="p-5">
-          <h2 className="mb-1 font-semibold">Quy cách và giá</h2>
-          <p className="mb-4 text-sm text-muted">Giá tính bằng đồng. Giá gạch để trống nếu không giảm giá.</p>
-          <div className="space-y-3">
-            {p.product_variants.map((v) => (
-              <div key={v.id} className="grid gap-3 rounded-xl border border-cream/10 p-3 sm:grid-cols-[1.3fr_1fr_1fr_0.7fr_auto] sm:items-end">
-                <input type="hidden" name="variant_id" value={v.id} />
-                <Field label="Quy cách" hint={`SKU ${v.sku}`}>
-                  <input name={`label_${v.id}`} defaultValue={v.label} required className={inputCls} />
-                </Field>
-                <Field label="Giá bán" hint=" ">
-                  <input name={`price_${v.id}`} defaultValue={v.price} inputMode="numeric" required className={inputCls} />
-                </Field>
-                <Field label="Giá gạch" hint=" ">
-                  <input name={`compare_${v.id}`} defaultValue={v.compare_at_price ?? ""} inputMode="numeric" className={inputCls} />
-                </Field>
-                <Field label="Tồn kho" hint=" ">
-                  <input name={`stock_${v.id}`} defaultValue={v.stock ?? 0} inputMode="numeric" className={inputCls} />
-                </Field>
-                <label className="flex items-center gap-2 pb-7 text-sm text-muted">
-                  <input type="radio" name="default_variant" value={v.id} defaultChecked={v.id === defaultId} className="accent-[var(--accent)]" />
-                  Mặc định
-                </label>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <VariantsEditor key={p.product_variants.map((v) => v.id).join()} variants={p.product_variants} />
 
         <ProductEffectCard
           slug={p.slug}
@@ -147,8 +120,8 @@ export function ProductForm({
         <Card className="sticky top-20 space-y-4 p-5">
           <label className="flex items-center justify-between gap-3">
             <span>
-              <span className="block font-medium">Đang bán</span>
-              <span className="text-xs text-muted">Tắt để ẩn khỏi web</span>
+              <span className="block font-medium">Hiện trên web</span>
+              <span className="text-xs text-muted">Tắt để ẩn: khách không thấy, không đặt được</span>
             </span>
             <input type="checkbox" name="is_published" defaultChecked={p.is_published} className="size-5 accent-[var(--accent)]" />
           </label>
@@ -186,5 +159,87 @@ export function ProductForm({
         </Card>
       </div>
     </form>
+  );
+}
+
+type Variant = EditableProduct["product_variants"][number];
+type Row = Omit<Variant, "id" | "sku" | "weight_g"> & { key: string; sku?: string };
+
+/**
+ * Danh sách quy cách: thêm dòng mới (khoá "new-N", server tạo SKU) hoặc bỏ dòng cũ (gửi remove_variant).
+ * Được gắn key theo danh sách id, nên lưu xong (có id thật) thì tự dựng lại.
+ */
+function VariantsEditor({ variants }: { variants: Variant[] }) {
+  const [rows, setRows] = useState<Row[]>(() => variants.map(({ id, ...v }) => ({ ...v, key: id })));
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [defaultKey, setDefaultKey] = useState(() => variants.find((v) => v.is_default)?.id ?? variants[0]?.id ?? "");
+  const [seq, setSeq] = useState(1);
+
+  const add = () => {
+    const key = `new-${seq}`;
+    setSeq(seq + 1);
+    setRows([...rows, { key, label: "", price: 0, compare_at_price: null, stock: 0, is_default: false }]);
+    if (!rows.length) setDefaultKey(key);
+  };
+  const remove = (key: string) => {
+    const left = rows.filter((r) => r.key !== key);
+    setRows(left);
+    if (!key.startsWith("new-")) setRemoved([...removed, key]);
+    if (key === defaultKey) setDefaultKey(left[0]?.key ?? "");
+  };
+
+  return (
+    <Card className="p-5">
+      <h2 className="mb-1 font-semibold">Quy cách và giá</h2>
+      <p className="mb-4 text-sm text-muted">
+        Mỗi quy cách là một lựa chọn khi mua (ví dụ Hũ 200g, Hũ 500g). Giá tính bằng đồng; giá gạch để trống nếu không giảm.
+      </p>
+      {removed.map((id) => (
+        <input key={id} type="hidden" name="remove_variant" value={id} />
+      ))}
+      <div className="space-y-3">
+        {rows.map((v) => (
+          <div key={v.key} className="grid gap-3 rounded-xl border border-cream/10 p-3 sm:grid-cols-[1.3fr_1fr_1fr_0.7fr_auto_auto] sm:items-end">
+            <input type="hidden" name="variant_id" value={v.key} />
+            <Field label="Quy cách" hint={v.sku ? `SKU ${v.sku}` : "Mới: lưu để tạo SKU"}>
+              <input name={`label_${v.key}`} defaultValue={v.label} required placeholder="Hũ 200g" className={inputCls} />
+            </Field>
+            <Field label="Giá bán" hint=" ">
+              <input name={`price_${v.key}`} defaultValue={v.price || ""} inputMode="numeric" required placeholder="129000" className={inputCls} />
+            </Field>
+            <Field label="Giá gạch" hint=" ">
+              <input name={`compare_${v.key}`} defaultValue={v.compare_at_price ?? ""} inputMode="numeric" className={inputCls} />
+            </Field>
+            <Field label="Tồn kho" hint=" ">
+              <input name={`stock_${v.key}`} defaultValue={v.stock ?? 0} inputMode="numeric" className={inputCls} />
+            </Field>
+            <label className="flex items-center gap-2 pb-7 text-sm text-muted">
+              <input
+                type="radio"
+                name="default_variant"
+                value={v.key}
+                checked={v.key === defaultKey}
+                onChange={() => setDefaultKey(v.key)}
+                className="accent-[var(--accent)]"
+              />
+              Mặc định
+            </label>
+            <button
+              type="button"
+              onClick={() => remove(v.key)}
+              disabled={rows.length < 2}
+              title={rows.length < 2 ? "Cần ít nhất một quy cách" : "Bỏ quy cách này (áp dụng khi bấm Lưu)"}
+              className="mb-6 rounded-full px-3 py-1.5 text-sm text-muted hover:text-accent disabled:opacity-30 disabled:hover:text-muted"
+            >
+              Bỏ
+            </button>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={add} className="mt-3 rounded-full border border-cream/15 px-4 py-1.5 text-sm hover:border-accent">
+        + Thêm quy cách
+      </button>
+      {removed.length > 0 && <p className="mt-2 text-xs text-muted">Đã bỏ {removed.length} quy cách. Bấm &quot;Lưu thay đổi&quot; để áp dụng.</p>}
+    </Card>
   );
 }

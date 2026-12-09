@@ -73,10 +73,11 @@ export async function getProducts(): Promise<Product[]> {
     .eq("is_published", true)
     .order("sort_order");
 
-  if (error || !data?.length) {
-    if (error) console.error("[supabase] getProducts:", error.message);
+  if (error) {
+    console.error("[supabase] getProducts:", error.message);
     return seedProducts;
   }
+  // Admin ẩn hết sản phẩm → trả về rỗng thật (không hiện dữ liệu mẫu)
   return data.map(mapRow);
 }
 

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/admin";
 import { DEFAULT_CONFIG, INGREDIENTS, LAYOUTS, normalizeConfig, type StageConfig, type StageSettings } from "@/lib/stage";
+import { slugify } from "@/lib/slug";
 import { requireAdmin, supabaseServer } from "@/lib/supabase/auth";
 
 export type FormState = { ok: boolean; message: string } | null;
@@ -76,7 +77,7 @@ const productSchema = z.object({
 });
 
 const variantSchema = z.object({
-  id: z.uuid(),
+  id: z.union([z.uuid(), z.string().regex(/^new-\d+$/)]),
   label: z.string().trim().min(1, "Thiếu tên quy cách"),
   price: z.preprocess((v) => Number(String(v).replace(/[.,\s]/g, "")), z.number().int().min(1000, "Giá không hợp lệ")),
   compare_at_price: optInt,
@@ -94,7 +95,9 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 
   const variantIds = formData.getAll("variant_id").map(String);
+  const removedIds = formData.getAll("remove_variant").map(String).filter((v) => z.uuid().safeParse(v).success);
   const defaultId = String(formData.get("default_variant") ?? "");
+  if (!variantIds.length) return { ok: false, message: "Sản phẩm cần ít nhất một quy cách (gói/hũ) có giá." };
   const variants = [];
   for (const vid of variantIds) {
     const v = variantSchema.safeParse({
@@ -112,20 +115,97 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
   }
 
   const { id, ...fields } = parsed.data;
-  const { error } = await sb.from("products").update(fields).eq("id", id);
+  const { data: saved, error } = await sb.from("products").update(fields).eq("id", id).select("slug").single();
   if (error) return { ok: false, message: `Lỗi lưu sản phẩm: ${error.message}` };
 
+  // Xoá quy cách bị bỏ (trước khi thêm mới để không vướng SKU)
+  if (removedIds.length) {
+    const { error: e } = await sb.from("product_variants").delete().in("id", removedIds).eq("product_id", id);
+    if (e) {
+      return {
+        ok: false,
+        message:
+          e.code === "23503"
+            ? "Không xoá được quy cách đã có trong đơn hàng. Hãy chạy file supabase/products-admin.sql trong Supabase, hoặc đặt tồn kho = 0 thay vì xoá."
+            : `Lỗi xoá quy cách: ${e.message}`,
+      };
+    }
+  }
+
+  const isDefault = (vid: string) => vid === defaultId || (!variantIds.includes(defaultId) && vid === variantIds[0]);
   for (const { id: vid, ...v } of variants) {
-    const { error: e } = await sb
-      .from("product_variants")
-      .update({ ...v, stock: v.stock ?? 0, is_default: vid === defaultId })
-      .eq("id", vid)
-      .eq("product_id", id);
-    if (e) return { ok: false, message: `Lỗi lưu quy cách: ${e.message}` };
+    const row = { ...v, stock: v.stock ?? 0, is_default: isDefault(vid) };
+    const { error: e } = vid.startsWith("new-")
+      ? await sb.from("product_variants").insert({ ...row, product_id: id, sku: newSku(saved.slug) })
+      : await sb.from("product_variants").update(row).eq("id", vid).eq("product_id", id);
+    if (e) return { ok: false, message: `Lỗi lưu quy cách "${v.label}": ${e.message}` };
   }
 
   updateTag("products"); // trang bán hàng cập nhật ngay
+  // thêm/xoá quy cách: tải lại trang sửa để các dòng mới có mã thật
+  if (removedIds.length || variantIds.some((v) => v.startsWith("new-"))) refresh();
   return { ok: true, message: "Đã lưu. Trang bán hàng đã cập nhật." };
+}
+
+/** SKU duy nhất cho quy cách mới: KHO-BO-SOI-4F2A */
+function newSku(slug: string) {
+  return `${slug.toUpperCase().slice(0, 40)}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+}
+
+const newProductSchema = z.object({
+  name: z.string().trim().min(2, "Tên sản phẩm quá ngắn").max(120),
+  label: z.string().trim().min(1, "Thiếu quy cách, ví dụ Hũ 200g").max(60),
+  price: z.preprocess((v) => Number(String(v).replace(/[.,\s]/g, "")), z.number().int().min(1000, "Giá bán không hợp lệ")),
+});
+
+/**
+ * Tạo sản phẩm mới (đang ẩn) với một quy cách, rồi mở trang sửa để điền mô tả, ảnh, hiệu ứng.
+ * Ẩn sẵn để khách không thấy sản phẩm chưa hoàn chỉnh — bật "Hiện trên web" khi đã xong.
+ */
+export async function createProduct(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { sb } = await requireAdmin();
+  const parsed = newProductSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const { name, label, price } = parsed.data;
+
+  const base = slugify(name) || "san-pham";
+  const { data: taken } = await sb.from("products").select("slug").like("slug", `${base}%`);
+  const used = new Set((taken ?? []).map((r) => r.slug as string));
+  let slug = base;
+  for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
+
+  const { data: last } = await sb.from("products").select("sort_order").order("sort_order", { ascending: false }).limit(1);
+  const { data: product, error } = await sb
+    .from("products")
+    .insert({ slug, name, is_published: false, sort_order: (last?.[0]?.sort_order ?? 0) + 1 })
+    .select("id")
+    .single();
+  if (error) return { ok: false, message: `Lỗi tạo sản phẩm: ${error.message}` };
+
+  const { error: e } = await sb
+    .from("product_variants")
+    .insert({ product_id: product.id, sku: newSku(slug), label, price, stock: 0, is_default: true });
+  if (e) {
+    await sb.from("products").delete().eq("id", product.id);
+    return { ok: false, message: `Lỗi tạo quy cách: ${e.message}` };
+  }
+  redirect(`/admin/san-pham/${slug}?moi=1`);
+}
+
+/** Xoá hẳn sản phẩm (kèm quy cách, ảnh trong DB). Đơn cũ vẫn giữ tên + giá đã lưu. */
+export async function deleteProduct(formData: FormData) {
+  const { sb } = await requireAdmin();
+  const id = z.uuid().parse(formData.get("id"));
+  const { error } = await sb.from("products").delete().eq("id", id);
+  if (error) {
+    throw new Error(
+      error.code === "23503"
+        ? "Sản phẩm đã có đơn hàng nên chưa xoá được. Hãy chạy file supabase/products-admin.sql trong Supabase, hoặc chỉ ẩn sản phẩm."
+        : error.message,
+    );
+  }
+  updateTag("products");
+  redirect("/admin/san-pham");
 }
 
 export async function togglePublished(formData: FormData) {

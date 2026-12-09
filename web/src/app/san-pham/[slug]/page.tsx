@@ -22,6 +22,8 @@ export const instant = false;
 
 export async function generateStaticParams() {
   const products = await getProducts();
+  // Cache Components không cho trả mảng rỗng: admin ẩn hết sản phẩm → dùng slug giữ chỗ (trang trả 404)
+  if (!products.length) return [{ slug: "__chua-co-san-pham__" }];
   return products.map((p) => ({ slug: p.slug }));
 }
 

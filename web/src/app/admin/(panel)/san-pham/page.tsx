@@ -3,6 +3,7 @@ import clsx from "clsx";
 import Image from "next/image";
 import Link from "next/link";
 import { togglePublished } from "@/app/admin/actions";
+import { NewProductForm } from "@/components/admin/NewProductForm";
 import { Card, Empty, PageTitle } from "@/components/admin/ui";
 import { formatVnd } from "@/lib/site";
 import { requireAdmin } from "@/lib/supabase/auth";
@@ -22,22 +23,46 @@ type Row = {
   product_variants: { label: string; price: number; stock: number | null }[];
 };
 
-export default async function ProductsPage() {
+const FILTERS = { "": "Tất cả", ban: "Đang hiện", an: "Đang ẩn" } as const;
+
+export default async function ProductsPage({ searchParams }: PageProps<"/admin/san-pham">) {
   const { sb } = await requireAdmin();
+  const loc = String((await searchParams).loc ?? "");
+  const filter = (loc in FILTERS ? loc : "") as keyof typeof FILTERS;
   const { data, error } = await sb
     .from("products")
     .select("id, slug, name, accent_color, packshot_url, product_images(id), badge, is_published, is_featured, product_variants(label, price, stock)")
     .order("sort_order");
   if (error) throw new Error(error.message);
-  const products = (data ?? []) as Row[];
+  const all = (data ?? []) as Row[];
+  const count = { "": all.length, ban: all.filter((p) => p.is_published).length, an: all.filter((p) => !p.is_published).length };
+  const products = all.filter((p) => (filter === "ban" ? p.is_published : filter === "an" ? !p.is_published : true));
 
   return (
     <>
-      <PageTitle>Sản phẩm</PageTitle>
-      {!products.length ? (
+      <PageTitle aside={<NewProductForm />}>Sản phẩm</PageTitle>
+      {all.length > 0 && (
+        <nav className="mb-4 flex flex-wrap gap-2 text-sm" aria-label="Lọc theo trạng thái">
+          {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map((k) => (
+            <Link
+              key={k}
+              href={k ? `/admin/san-pham?loc=${k}` : "/admin/san-pham"}
+              className={clsx(
+                "rounded-full border px-3 py-1",
+                filter === k ? "border-accent text-cream" : "border-cream/15 text-muted hover:text-cream",
+              )}
+            >
+              {FILTERS[k]} · {count[k]}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {all.length > 0 && !products.length ? (
+        <Empty>Không có sản phẩm nào {filter === "an" ? "đang ẩn" : "đang hiện trên web"}.</Empty>
+      ) : !products.length ? (
         <Empty>
-          Chưa có sản phẩm trong database. Chạy file <code className="text-cream">supabase/seed.sql</code> trong Supabase SQL
-          Editor để nạp 6 sản phẩm mẫu.
+          Chưa có sản phẩm nào. Bấm &quot;+ Thêm sản phẩm&quot; ở trên để tạo, hoặc chạy file{" "}
+          <code className="text-cream">supabase/seed.sql</code> trong Supabase SQL Editor để nạp 6 sản phẩm mẫu.
         </Empty>
       ) : (
         <div className="grid gap-3">
@@ -73,13 +98,28 @@ export default async function ProductsPage() {
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="next" value={String(!p.is_published)} />
                   <button
+                    role="switch"
+                    aria-checked={p.is_published}
+                    aria-label={`Hiện ${p.name} trên web`}
                     title={p.is_published ? "Bấm để ẩn khỏi web" : "Bấm để hiện lên web"}
-                    className={clsx(
-                      "rounded-full px-3 py-1.5 text-xs font-semibold",
-                      p.is_published ? "bg-emerald-400 text-ink" : "bg-cream/10 text-muted",
-                    )}
+                    className="flex items-center gap-2 text-sm"
                   >
-                    {p.is_published ? "Đang bán" : "Đang ẩn"}
+                    <span
+                      className={clsx(
+                        "relative h-6 w-11 rounded-full transition-colors",
+                        p.is_published ? "bg-emerald-400" : "bg-cream/15",
+                      )}
+                    >
+                      <span
+                        className={clsx(
+                          "absolute top-1 size-4 rounded-full bg-ink transition-all",
+                          p.is_published ? "left-6" : "left-1 bg-cream/60",
+                        )}
+                      />
+                    </span>
+                    <span className={clsx("w-14 text-left", p.is_published ? "text-emerald-300" : "text-muted")}>
+                      {p.is_published ? "Đang hiện" : "Đang ẩn"}
+                    </span>
                   </button>
                 </form>
                 <Link href={`/admin/san-pham/${p.slug}`} className="rounded-full border border-cream/15 px-4 py-1.5 text-sm hover:border-accent">

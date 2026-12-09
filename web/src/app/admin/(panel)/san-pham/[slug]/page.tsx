@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { deleteProduct } from "@/app/admin/actions";
+import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { ImageManager } from "@/components/admin/ImageManager";
+import { Card } from "@/components/admin/ui";
 import {
   ProductForm,
   type EditableProduct,
@@ -13,9 +16,11 @@ export const metadata: Metadata = { title: "Sửa sản phẩm" };
 
 export default async function EditProductPage({
   params,
+  searchParams,
 }: PageProps<"/admin/san-pham/[slug]">) {
   const { sb } = await requireAdmin();
   const { slug } = await params;
+  const isNew = (await searchParams).moi === "1";
   const [{ data }, t, s] = await Promise.all([
     sb
       .from("products")
@@ -62,14 +67,26 @@ export default async function EditProductPage({
       </Link>
       <div className="mt-3 mb-6 flex flex-wrap items-baseline gap-3">
         <h1 className="font-display text-3xl font-extrabold">{product.name}</h1>
-        <Link
-          href={`/san-pham/${product.slug}`}
-          target="_blank"
-          className="text-sm text-muted hover:text-cream"
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${product.is_published ? "bg-emerald-400/15 text-emerald-300" : "bg-cream/10 text-muted"}`}
         >
-          Xem trên web ↗
-        </Link>
+          {product.is_published ? "Đang hiện trên web" : "Đang ẩn"}
+        </span>
+        {product.is_published && (
+          <Link
+            href={`/san-pham/${product.slug}`}
+            target="_blank"
+            className="text-sm text-muted hover:text-cream"
+          >
+            Xem trên web ↗
+          </Link>
+        )}
       </div>
+      {isNew && (
+        <p className="mb-6 rounded-xl bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
+          Đã tạo sản phẩm (đang ẩn). Thêm ảnh, mô tả ngắn, màu và hiệu ứng, rồi bật &quot;Hiện trên web&quot; và bấm Lưu.
+        </p>
+      )}
       <ImageManager
         productId={product.id}
         slug={product.slug}
@@ -78,6 +95,19 @@ export default async function EditProductPage({
         images={product.product_images}
       />
       <ProductForm product={product} stage={stage} />
+
+      <Card className="mt-8 flex flex-wrap items-center justify-between gap-3 border-accent/30 p-5">
+        <div>
+          <h2 className="font-semibold">Xoá sản phẩm</h2>
+          <p className="text-sm text-muted">
+            Xoá hẳn sản phẩm, các quy cách và ảnh của nó. Chỉ muốn tạm ngừng bán thì tắt &quot;Hiện trên web&quot;.
+          </p>
+        </div>
+        <form action={deleteProduct}>
+          <input type="hidden" name="id" value={product.id} />
+          <ConfirmButton message={`Xoá hẳn "${product.name}"? Không hoàn tác được.`}>Xoá sản phẩm</ConfirmButton>
+        </form>
+      </Card>
     </>
   );
 }
