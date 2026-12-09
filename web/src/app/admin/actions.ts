@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/admin";
 import { DEFAULT_CONFIG, INGREDIENTS, LAYOUTS, normalizeConfig, type StageConfig, type StageSettings } from "@/lib/stage";
+import { dispatchVideoRender, githubReady, recentVideoRuns } from "@/lib/github";
+import { videoLatestUrl } from "@/lib/hero-video";
 import { slugify } from "@/lib/slug";
 import { requireAdmin, supabaseServer } from "@/lib/supabase/auth";
 
@@ -259,6 +261,12 @@ export async function setPackshot(productId: string, url: string | null) {
   updateTag("products");
 }
 
+/** Gọi một lần sau khi tải xong cả lô ảnh (ảnh được ghi thẳng từ trình duyệt, RLS chỉ cho admin). */
+export async function refreshProductPages() {
+  await requireAdmin();
+  updateTag("products");
+}
+
 export async function addProductImage(productId: string, url: string, alt: string) {
   const { sb } = await requireAdmin();
   z.uuid().parse(productId);
@@ -387,4 +395,40 @@ export async function saveStageSettings(settings: StageSettings): Promise<Action
   if (error) return { ok: false, message: `Lỗi lưu cài đặt: ${error.message}` };
   updateTag("products");
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
+}
+
+/* ===== Video giới thiệu (GitHub Actions xuất, lưu trên Supabase) ===== */
+export type VideoStatus = {
+  ready: boolean;
+  runs: import("@/lib/github").VideoRun[];
+  current: { mp4: string; poster: string; renderedAt: string | null; products: string[] } | null;
+  error?: string;
+};
+
+async function latestVideoFile() {
+  const url = videoLatestUrl();
+  if (!url) return null;
+  const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+  return res.ok ? ((await res.json()) as VideoStatus["current"]) : null;
+}
+
+export async function getVideoStatus(): Promise<VideoStatus> {
+  await requireAdmin();
+  const current = await latestVideoFile().catch(() => null);
+  if (!githubReady()) return { ready: false, runs: [], current };
+  try {
+    return { ready: true, runs: await recentVideoRuns(), current };
+  } catch (e) {
+    return { ready: true, runs: [], current, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export async function startVideoRender(): Promise<ActionResult> {
+  await requireAdmin();
+  try {
+    await dispatchVideoRender();
+    return { ok: true, message: "Đã gửi yêu cầu. Video mới sẽ xong sau khoảng 3–5 phút." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : String(e) };
+  }
 }

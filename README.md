@@ -37,7 +37,7 @@ cd video && npm run render:hero             # xuất video ra web/public/videos/
 - Web: https://kho-o-kho.vercel.app. Project Vercel `kho-o-kho`, thư mục gốc `web`.
 - Đẩy code lên nhánh `main` → Vercel tự deploy production. Nhánh khác → bản xem trước.
 - Biến môi trường đặt trên Vercel (Settings → Environment Variables), không commit `.env*`.
-- Đổi sản phẩm trong admin xong muốn video cập nhật: `cd video && npm run render:hero`, rồi commit `web/public/videos/`.
+- Đổi sản phẩm xong muốn video cập nhật: Admin → Video → **Tạo lại video** (GitHub Actions xuất, không cần deploy). Cài đặt: [docs/tao-lai-video.md](docs/tao-lai-video.md).
 
 ## Cấu trúc
 

@@ -1,4 +1,5 @@
 import { BRAND } from "./data";
+import { fontFamily } from "./fonts";
 
 /** Hũ sản phẩm vẽ bằng SVG (cùng kiểu với web). Thay bằng <Img src={staticFile(...)}/> khi có ảnh thật. */
 export function Jar({ name, flavor, accent, accentDeep, id }: { name: string; flavor: string; accent: string; accentDeep: string; id: string }) {
@@ -40,12 +41,12 @@ export function Jar({ name, flavor, accent, accentDeep, id }: { name: string; fl
       <rect x="52" y="188" width="196" height="122" fill="#F4EBDD" />
       <rect x="52" y="188" width="196" height="8" fill={accent} />
       <rect x="52" y="302" width="196" height="8" fill={accent} />
-      <text x="150" y="216" textAnchor="middle" fontSize="11" fontWeight="700" letterSpacing="3" fill={accentDeep} fontFamily="sans-serif">
+      <text x="150" y="216" textAnchor="middle" fontSize="11" fontWeight="700" letterSpacing="3" fill={accentDeep} fontFamily={fontFamily}>
         {BRAND.toUpperCase()}
       </text>
-      <text x="150" y={l2 ? 242 : 252} textAnchor="middle" fontSize="21" fontWeight="800" fill="#24150E" fontFamily="sans-serif">{l1}</text>
-      {l2 && <text x="150" y="265" textAnchor="middle" fontSize="21" fontWeight="800" fill="#24150E" fontFamily="sans-serif">{l2}</text>}
-      <text x="150" y="286" textAnchor="middle" fontSize="11" fill="#6B4A3A" fontFamily="sans-serif">{flavor}</text>
+      <text x="150" y={l2 ? 242 : 252} textAnchor="middle" fontSize="21" fontWeight="800" fill="#24150E" fontFamily={fontFamily}>{l1}</text>
+      {l2 && <text x="150" y="265" textAnchor="middle" fontSize="21" fontWeight="800" fill="#24150E" fontFamily={fontFamily}>{l2}</text>}
+      <text x="150" y="286" textAnchor="middle" fontSize="11" fill="#6B4A3A" fontFamily={fontFamily}>{flavor}</text>
       <path d="M70 130 Q66 240 72 350" stroke="#fff" strokeOpacity=".35" strokeWidth="7" strokeLinecap="round" fill="none" />
     </svg>
   );

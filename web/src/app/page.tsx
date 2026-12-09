@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/sections/ProductGrid";
 import { Reviews } from "@/components/sections/Reviews";
 import { Story } from "@/components/sections/Story";
 import { VideoShowcase } from "@/components/sections/VideoShowcase";
+import { getHeroVideo } from "@/lib/hero-video";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductStage } from "@/components/stage/ProductStage";
 import { getProducts, getStage } from "@/lib/queries";
@@ -33,7 +34,7 @@ const homeFaqs = [
 ];
 
 export default async function Home() {
-  const [products, stage] = await Promise.all([getProducts(), getStage()]);
+  const [products, stage, video] = await Promise.all([getProducts(), getStage(), getHeroVideo()]);
   const onStage = stageProducts(products, stage.settings);
 
   const itemList = {
@@ -66,7 +67,7 @@ export default async function Home() {
       <Marquee />
       <ProductGrid products={products} />
       <Story />
-      <VideoShowcase />
+      <VideoShowcase key={video.mp4} src={video.mp4} poster={video.poster} />
       <GiftCombo />
       <Reviews products={products} />
       <Faq items={homeFaqs} />

@@ -1,0 +1,55 @@
+# Xuất lại video giới thiệu trang chủ từ sản phẩm mới nhất trong Supabase.
+# Chạy khi bấm "Tạo lại video" trong admin (hoặc bấm Run workflow trên GitHub).
+# Khoá cần đặt ở Settings → Secrets and variables → Actions:
+#   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SITE_URL, REVALIDATE_SECRET
+name: Tạo lại video
+
+on:
+  workflow_dispatch:
+
+# Bấm nhiều lần liên tiếp: chỉ chạy bản mới nhất
+concurrency:
+  group: render-video
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: video
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+
+      - run: npm ci
+
+      - name: Lấy sản phẩm từ Supabase
+        run: node scripts/sync-products.mjs
+        env:
+          STRICT: "1"
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Xuất video và ảnh bìa
+        run: |
+          npx remotion browser ensure
+          npx remotion render HeroLoop out/hero.mp4
+          npx remotion still HeroLoop out/hero-poster.jpg --frame=60
+
+      - name: Đưa lên Supabase và làm mới web
+        run: node scripts/publish-video.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}

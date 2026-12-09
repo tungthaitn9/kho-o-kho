@@ -17,9 +17,14 @@ try {
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const out = here("../src/products.json");
+// STRICT=1 (GitHub Actions): lỗi thì dừng hẳn, không xuất video bằng dữ liệu cũ
+const fail = (msg) => {
+  console.warn(msg);
+  if (process.env.STRICT === "1") process.exit(1);
+};
 
 if (!url || !key) {
-  console.warn("[sync] Thiếu NEXT_PUBLIC_SUPABASE_URL / ANON_KEY — giữ dữ liệu cũ.");
+  fail("[sync] Thiếu NEXT_PUBLIC_SUPABASE_URL / ANON_KEY — giữ dữ liệu cũ.");
   process.exit(0);
 }
 
@@ -47,5 +52,5 @@ try {
   writeFileSync(out, JSON.stringify(products, null, 2) + "\n");
   console.log(`[sync] ${products.length} sản phẩm: ${products.map((p) => p.name).join(", ")}`);
 } catch (e) {
-  console.warn(`[sync] Không lấy được sản phẩm (${e.message}) — giữ dữ liệu cũ.`);
+  fail(`[sync] Không lấy được sản phẩm (${e.message}) — giữ dữ liệu cũ.`);
 }

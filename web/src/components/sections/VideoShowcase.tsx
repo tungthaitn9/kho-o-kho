@@ -5,11 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { Reveal } from "@/components/ui/Reveal";
 
 /**
- * Video giới thiệu render sẵn bằng Remotion (thư mục /video).
- * Chạy: cd ../video && npm run render:hero → xuất ra web/public/videos/hero.mp4
+ * Video giới thiệu xuất bằng Remotion (thư mục /video). Bản mới nhất nằm trên Supabase
+ * (admin → Video → "Tạo lại video"); chưa có thì dùng web/public/videos/hero.mp4.
  * Video chỉ tải và phát khi cuộn tới (preload="none"). Thiếu file / lỗi tải → ẩn cả khung, không để ô trống.
  */
-export function VideoShowcase() {
+export function VideoShowcase({ src, poster }: { src: string; poster: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
   const [failed, setFailed] = useState(false);
@@ -34,10 +34,10 @@ export function VideoShowcase() {
             loop
             playsInline
             preload="none"
-            poster="/videos/hero-poster.jpg"
+            poster={poster}
             aria-label="Video giới thiệu quy trình làm khô"
           >
-            <source src="/videos/hero.mp4" type="video/mp4" onError={() => setFailed(true)} />
+            <source src={src} type="video/mp4" onError={() => setFailed(true)} />
           </video>
         </div>
       </Reveal>

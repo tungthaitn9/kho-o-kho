@@ -8,6 +8,7 @@ const links = [
   { href: "/admin", label: "Đơn hàng", match: (p: string) => p === "/admin" || p.startsWith("/admin/don-hang") },
   { href: "/admin/san-pham", label: "Sản phẩm", match: (p: string) => p.startsWith("/admin/san-pham") },
   { href: "/admin/hieu-ung", label: "Hiệu ứng", match: (p: string) => p.startsWith("/admin/hieu-ung") },
+  { href: "/admin/video", label: "Video", match: (p: string) => p.startsWith("/admin/video") },
   { href: "/admin/danh-gia", label: "Đánh giá", match: (p: string) => p.startsWith("/admin/danh-gia") },
 ];
 

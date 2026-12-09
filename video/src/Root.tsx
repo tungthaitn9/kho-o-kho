@@ -1,4 +1,5 @@
 import { AbsoluteFill, Composition, Series, interpolate, useCurrentFrame } from "remotion";
+import { fontFamily } from "./fonts";
 import { BRAND, products, type VideoProduct } from "./data";
 import { ProductScene } from "./ProductScene";
 
@@ -9,7 +10,7 @@ function Outro() {
   const f = useCurrentFrame();
   const o = interpolate(f, [0, 15], [0, 1], { extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ background: "#14100D", color: "#F4EBDD", alignItems: "center", justifyContent: "center", fontFamily: "'Be Vietnam Pro', sans-serif", opacity: o }}>
+    <AbsoluteFill style={{ background: "#14100D", color: "#F4EBDD", alignItems: "center", justifyContent: "center", fontFamily, opacity: o }}>
       <div style={{ fontSize: 120, fontWeight: 800 }}>{BRAND}</div>
       <div style={{ fontSize: 44, marginTop: 20, opacity: 0.8 }}>Mở hộp là ăn · Ship toàn quốc</div>
     </AbsoluteFill>

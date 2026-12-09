@@ -1,4 +1,5 @@
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "remotion";
+import { fontFamily } from "./fonts";
 import { Jar } from "./Jar";
 import type { VideoProduct } from "./data";
 
@@ -21,7 +22,7 @@ export function ProductScene({ p, vertical = false }: { p: VideoProduct; vertica
       style={{
         clipPath: `circle(${reveal}% at ${vertical ? "50% 38%" : "68% 50%"})`,
         background: `radial-gradient(110% 90% at ${vertical ? "50% 38%" : "68% 48%"}, ${p.accent}, ${p.accentDeep} 52%, #0c0806)`,
-        fontFamily: "'Be Vietnam Pro', sans-serif",
+        fontFamily,
         color: "#F4EBDD",
       }}
     >
