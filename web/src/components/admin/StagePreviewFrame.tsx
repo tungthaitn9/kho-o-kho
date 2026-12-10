@@ -27,7 +27,12 @@ export function StagePreviewFrame({
   const [width, setWidth] = useState(0);
   const [replay, setReplay] = useState(0);
   const json = JSON.stringify(message);
+  // cấu hình đã gửi sang khung: chỉ cập nhật khi người dùng ngừng gõ/kéo, để banner không dựng lại theo từng phím
+  const [sent, setSent] = useState(json);
   const first = useRef(true);
+  // chỉ nạp khung khi cuộn tới gần; ra khỏi màn hình thì dừng hoạt ảnh (khung chạy chung luồng với trang admin)
+  const [near, setNear] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -45,20 +50,42 @@ export function StagePreviewFrame({
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        setVisible(e.isIntersecting);
+        if (e.isIntersecting) setNear(true);
+      },
+      { rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   // đổi cấu hình → chờ người dùng ngừng kéo thanh trượt rồi phát lại
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    const t = setTimeout(() => setReplay((r) => r + 1), 350);
+    const t = setTimeout(() => {
+      setSent(json);
+      setReplay((r) => r + 1);
+    }, 350);
     return () => clearTimeout(t);
   }, [json]);
 
   useEffect(() => {
     if (!ready) return;
-    iframe.current?.contentWindow?.postMessage({ ...JSON.parse(json), type: "stage-preview", replay }, location.origin);
-  }, [ready, json, replay]);
+    iframe.current?.contentWindow?.postMessage({ ...JSON.parse(sent), type: "stage-preview", replay }, location.origin);
+  }, [ready, sent, replay]);
+
+  useEffect(() => {
+    if (!ready) return;
+    iframe.current?.contentWindow?.postMessage({ type: "stage-preview-visibility", visible }, location.origin);
+  }, [ready, visible]);
 
   const d = DEVICES[device];
   const frameW = device === "mobile" ? Math.min(width, 300) : width;
@@ -92,13 +119,15 @@ export function StagePreviewFrame({
           className="relative mx-auto overflow-hidden rounded-xl border border-cream/10 bg-black"
           style={{ width: frameW || "100%", height: scale ? d.h * scale : 240 }}
         >
-          <iframe
-            ref={iframe}
-            src="/admin/xem-truoc"
-            title="Xem trước banner trang chủ"
-            className="absolute left-0 top-0 origin-top-left border-0"
-            style={{ width: d.w, height: d.h, transform: `scale(${scale})` }}
-          />
+          {near && (
+            <iframe
+              ref={iframe}
+              src="/admin/xem-truoc"
+              title="Xem trước banner trang chủ"
+              className="absolute left-0 top-0 origin-top-left border-0"
+              style={{ width: d.w, height: d.h, transform: `scale(${scale})` }}
+            />
+          )}
           {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted">Đang tải xem trước…</div>}
         </div>
       </div>

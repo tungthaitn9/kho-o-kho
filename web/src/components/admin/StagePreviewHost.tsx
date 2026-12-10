@@ -15,11 +15,13 @@ export function StagePreviewHost({
   stage: StageData;
 }) {
   const [msg, setMsg] = useState<PreviewMessage | null>(null);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== location.origin || e.data?.type !== "stage-preview") return;
-      setMsg(e.data as PreviewMessage);
+      if (e.origin !== location.origin) return;
+      if (e.data?.type === "stage-preview-visibility") setVisible(!!e.data.visible);
+      if (e.data?.type === "stage-preview") setMsg(e.data as PreviewMessage);
     };
     window.addEventListener("message", onMessage);
     window.parent.postMessage({ type: "stage-preview-ready" }, location.origin);
@@ -44,6 +46,9 @@ export function StagePreviewHost({
       : resolveConfigs(list, { settings, templates });
     return { list, configs, settings };
   }, [msg, products, published, stage]);
+
+  // khung xem trước đã cuộn ra khỏi màn hình: gỡ banner để không chiếm luồng của trang admin
+  if (!visible) return null;
 
   return (
     <ProductStage
