@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Bricolage_Grotesque } from "next/font/google";
+import { Suspense } from "react";
 import type { Organization, WebSite } from "schema-dts";
 import "./globals.css";
 import { CartFx } from "@/components/cart/CartFx";
 import { CartProvider } from "@/components/cart/CartProvider";
+import { TetIdle } from "@/components/tet/TetIdle";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FloatingContact } from "@/components/ui/FloatingContact";
 import { Footer } from "@/components/ui/Footer";
@@ -91,6 +93,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div data-site-chrome className="contents">
             <Footer />
             <FloatingContact />
+            <Suspense>
+              <TetIdle />
+            </Suspense>
           </div>
         </CartProvider>
       </body>

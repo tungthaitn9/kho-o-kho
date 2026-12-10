@@ -218,3 +218,247 @@ body:has([data-admin]) [data-site-chrome] {
     animation: none;
   }
 }
+
+/* ===== Tết: ngựa Bính Ngọ, dê Đinh Mùi, hoa mai, đèn lồng (components/tet) ===== */
+.tet-horse g,
+.tet-horse path,
+.tet-goat g,
+.tet-goat ellipse {
+  transform-box: view-box;
+}
+
+/* --- Ngựa phi nước đại --- */
+.tet-horse .tet-rear-pivot {
+  transition: transform 0.5s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.tet-horse.is-run .tet-body {
+  animation: tet-bob 0.42s ease-in-out infinite;
+}
+.tet-horse.is-run .leg-fn {
+  animation: tet-front 0.42s linear infinite;
+}
+.tet-horse.is-run .leg-ff {
+  animation: tet-front 0.42s linear infinite -0.06s;
+}
+.tet-horse.is-run .leg-bn {
+  animation: tet-back 0.42s linear infinite -0.21s;
+}
+.tet-horse.is-run .leg-bf {
+  animation: tet-back 0.42s linear infinite -0.27s;
+}
+.tet-horse.is-run .leg-fn .tet-shin,
+.tet-horse.is-run .leg-ff .tet-shin {
+  animation: tet-knee 0.42s linear infinite;
+}
+.tet-horse.is-run .leg-ff .tet-shin {
+  animation-delay: -0.06s;
+}
+.tet-horse.is-run .leg-bn .tet-shin,
+.tet-horse.is-run .leg-bf .tet-shin {
+  animation: tet-hock 0.42s linear infinite -0.21s;
+}
+.tet-horse.is-run .tet-mane {
+  animation: tet-flutter 0.42s ease-in-out infinite;
+}
+.tet-horse.is-run .tet-tail {
+  animation: tet-tail-run 0.42s ease-in-out infinite;
+}
+.tet-horse.is-run .tet-scarf {
+  animation: tet-flutter 0.3s ease-in-out infinite;
+}
+.tet-horse.is-run .tet-head {
+  animation: tet-nod 0.42s ease-in-out infinite;
+}
+/* chồm lên: xoay quanh chân sau, chân trước co lại đạp không */
+.tet-horse.is-rear .tet-rear-pivot {
+  transform: rotate(-20deg);
+}
+.tet-horse.is-rear .leg-fn,
+.tet-horse.is-rear .leg-ff {
+  animation: tet-paw 0.5s ease-in-out infinite alternate;
+}
+.tet-horse.is-rear .leg-ff {
+  animation-delay: -0.25s;
+}
+.tet-horse.is-rear .leg-fn .tet-shin,
+.tet-horse.is-rear .leg-ff .tet-shin {
+  transform: rotate(-80deg);
+  transition: transform 0.3s;
+}
+.tet-horse.is-rear .tet-tail,
+.tet-horse.is-stand .tet-tail {
+  animation: tet-swish 1.2s ease-in-out infinite;
+}
+.tet-horse.is-rear .tet-mane {
+  animation: tet-flutter 0.6s ease-in-out infinite;
+}
+.tet-horse.is-stand .tet-body {
+  animation: tet-breathe 2.4s ease-in-out infinite;
+}
+.tet-horse .tet-blink,
+.tet-goat .tet-blink {
+  animation: tet-blink 3.6s infinite;
+}
+.tet-horse .tet-ear {
+  animation: tet-ear 2.8s ease-in-out infinite;
+}
+
+@keyframes tet-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes tet-front {
+  0% { transform: rotate(-38deg); }
+  45% { transform: rotate(34deg); }
+  100% { transform: rotate(-38deg); }
+}
+@keyframes tet-back {
+  0% { transform: rotate(32deg); }
+  50% { transform: rotate(-30deg); }
+  100% { transform: rotate(32deg); }
+}
+@keyframes tet-knee {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(70deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes tet-hock {
+  0%, 100% { transform: rotate(0deg); }
+  60% { transform: rotate(-55deg); }
+  80% { transform: rotate(-20deg); }
+}
+@keyframes tet-flutter {
+  0%, 100% { transform: rotate(0deg) skewX(0deg); }
+  50% { transform: rotate(-6deg) skewX(-8deg); }
+}
+@keyframes tet-tail-run {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(10deg); }
+}
+@keyframes tet-nod {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes tet-paw {
+  from { transform: rotate(-70deg); }
+  to { transform: rotate(-35deg); }
+}
+@keyframes tet-swish {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes tet-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-1.5px) scaleY(1.01); }
+}
+@keyframes tet-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes tet-ear {
+  0%, 85%, 100% { transform: rotate(0deg); }
+  90% { transform: rotate(-14deg); }
+}
+
+/* --- Dê nhảy tưng tưng --- */
+.tet-goat.is-hop .tet-gbody {
+  animation: tet-hop 0.56s cubic-bezier(0.3, 0, 0.7, 1) infinite;
+}
+.tet-goat.is-hop .gleg-fn,
+.tet-goat.is-hop .gleg-f {
+  animation: tet-tuck-f 0.56s ease-in-out infinite;
+}
+.tet-goat.is-hop .gleg-bn,
+.tet-goat.is-hop .gleg-b {
+  animation: tet-tuck-b 0.56s ease-in-out infinite;
+}
+.tet-goat.is-hop .tet-gear {
+  animation: tet-gear-flap 0.56s ease-in-out infinite;
+}
+.tet-goat.is-hop .tet-gtail,
+.tet-goat.is-idle .tet-gtail {
+  animation: tet-wag 0.35s ease-in-out infinite;
+}
+.tet-goat.is-idle .tet-gbody {
+  animation: tet-breathe 2s ease-in-out infinite;
+}
+.tet-goat.is-idle .tet-ghead {
+  animation: tet-goat-nod 2.6s ease-in-out infinite;
+}
+.tet-goat.is-idle .tet-gear {
+  animation: tet-gear-flap 3s ease-in-out infinite;
+}
+@keyframes tet-hop {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
+  15% { transform: translateY(-6px) scale(0.97, 1.04); }
+  50% { transform: translateY(-36px) rotate(-5deg); }
+  85% { transform: translateY(-4px) scale(1, 1); }
+}
+@keyframes tet-tuck-f {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-35deg); }
+}
+@keyframes tet-tuck-b {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(35deg); }
+}
+@keyframes tet-gear-flap {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-16deg); }
+}
+@keyframes tet-wag {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes tet-goat-nod {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  80% { transform: rotate(-6deg); }
+  90% { transform: rotate(3deg); }
+}
+
+/* --- Hoa mai rơi --- */
+@keyframes tet-fall {
+  from { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+  to { transform: translate3d(var(--tet-drift, 40px), 112vh, 0) rotate(var(--tet-spin, 540deg)); }
+}
+@keyframes tet-sway {
+  0%, 100% { margin-left: 0; }
+  50% { margin-left: 28px; }
+}
+.tet-petal {
+  animation:
+    tet-fall var(--tet-dur, 9s) linear infinite,
+    tet-sway calc(var(--tet-dur, 9s) / 3) ease-in-out infinite;
+}
+
+/* --- Đèn lồng đung đưa --- */
+@keyframes tet-swing {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+.tet-lantern {
+  transform-origin: 50% 0;
+  animation: tet-swing 2.6s ease-in-out infinite;
+}
+/* bụi tung sau vó ngựa */
+@keyframes tet-puff {
+  from { transform: translate(0, 0) scale(0.4); opacity: 0.75; }
+  to { transform: translate(-46px, -14px) scale(1.6); opacity: 0; }
+}
+.tet-puff {
+  animation: tet-puff 0.7s ease-out infinite;
+}
+/* chữ vàng lấp lánh */
+.tet-gold-text {
+  background: linear-gradient(100deg, #ffe9a8 0%, #ffd166 30%, #fff6d6 45%, #f5b83d 60%, #ffd166 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: tet-shimmer 2.4s linear infinite;
+  filter: drop-shadow(0 3px 0 #8a1c12) drop-shadow(0 8px 24px rgb(214 40 40 / 0.55));
+}
+@keyframes tet-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -100% 0; }
+}
