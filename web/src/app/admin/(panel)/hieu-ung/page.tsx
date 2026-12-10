@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createTemplate } from "@/app/admin/actions";
+import { MarqueeForm } from "@/components/admin/MarqueeForm";
 import { StageSettingsForm } from "@/components/admin/StageSettingsForm";
 import { Card, PageTitle } from "@/components/admin/ui";
 import { BG_STYLES, JAR_MOVES, normalizeConfig, normalizeSettings, PARTICLE_EFFECTS } from "@/lib/stage";
@@ -38,6 +39,12 @@ export default async function StagePage() {
 
       <h2 className="mb-3 font-semibold">Cài đặt chung cho banner</h2>
       <StageSettingsForm settings={{ ...settings, defaultTemplateId: defaultId ?? null }} templates={templates} />
+
+      <div className="mt-10 mb-3">
+        <h2 className="font-semibold">Dải chữ chạy</h2>
+        <p className="text-sm text-muted">Dải chữ nằm ngay dưới banner trang chủ.</p>
+      </div>
+      <MarqueeForm initial={settings.marquee} />
 
       <div className="mt-10 mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>

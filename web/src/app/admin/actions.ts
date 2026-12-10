@@ -4,7 +4,16 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/admin";
-import { DEFAULT_CONFIG, INGREDIENTS, LAYOUTS, normalizeConfig, type StageConfig, type StageSettings } from "@/lib/stage";
+import {
+  DEFAULT_CONFIG,
+  INGREDIENTS,
+  LAYOUTS,
+  normalizeConfig,
+  normalizeMarquee,
+  type MarqueeSettings,
+  type StageConfig,
+  type StageSettings,
+} from "@/lib/stage";
 import { dispatchVideoRender, githubReady, recentVideoRuns } from "@/lib/github";
 import { videoLatestUrl } from "@/lib/hero-video";
 import { slugify } from "@/lib/slug";
@@ -393,6 +402,27 @@ export async function saveStageSettings(settings: StageSettings): Promise<Action
   };
   const { error } = await sb.from("stage_settings").upsert(row);
   if (error) return { ok: false, message: `Lỗi lưu cài đặt: ${error.message}` };
+  updateTag("products");
+  return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
+}
+
+/** Dải chữ chạy dưới banner: lưu riêng một cột, không đụng các cài đặt banner khác. */
+export async function saveMarquee(input: MarqueeSettings): Promise<ActionResult> {
+  const { sb } = await requireAdmin();
+  const marquee = normalizeMarquee(input);
+  if (marquee.show && marquee.items.length === 0) {
+    return { ok: false, message: "Cần ít nhất một dòng chữ, hoặc tắt hẳn dải chữ." };
+  }
+  const { error } = await sb.from("stage_settings").upsert({ id: 1, marquee, updated_at: new Date().toISOString() });
+  if (error) {
+    const missing = /marquee/i.test(error.message) && /column|schema cache/i.test(error.message);
+    return {
+      ok: false,
+      message: missing
+        ? "Supabase chưa có chỗ lưu dải chữ. Chạy file supabase/marquee.sql trong Supabase → SQL Editor rồi lưu lại."
+        : `Lỗi lưu dải chữ: ${error.message}`,
+    };
+  }
   updateTag("products");
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
 }

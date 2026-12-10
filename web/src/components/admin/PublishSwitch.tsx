@@ -3,10 +3,13 @@
 import clsx from "clsx";
 import { useFormStatus } from "react-dom";
 
-/** Công tắc Hiện/Ẩn sản phẩm (nằm trong form togglePublished). Bấm là chuyển ngay, mờ đi đến khi lưu xong. */
+/**
+ * Công tắc Hiện/Ẩn sản phẩm (nằm trong form togglePublished).
+ * Bấm là núm gạt sang ngay và xoay ngay trong núm đến khi lưu xong.
+ */
 export function PublishSwitch({ name, published }: { name: string; published: boolean }) {
   const { pending } = useFormStatus();
-  const on = pending ? !published : published; // hiện trước trạng thái mới cho cảm giác tức thì
+  const on = pending ? !published : published;
   return (
     <button
       role="switch"
@@ -17,11 +20,26 @@ export function PublishSwitch({ name, published }: { name: string; published: bo
       title={published ? "Bấm để ẩn khỏi web" : "Bấm để hiện lên web"}
       className={clsx("flex items-center gap-2 text-sm", pending && "cursor-wait")}
     >
-      <span className={clsx("relative h-6 w-11 rounded-full transition-colors", on ? "bg-emerald-400" : "bg-cream/15", pending && "opacity-60")}>
-        <span className={clsx("absolute top-1 size-4 rounded-full bg-ink transition-all", on ? "left-6" : "left-1 bg-cream/60")} />
+      <span className={clsx("relative h-6 w-11 rounded-full transition-colors", on ? "bg-emerald-400" : "bg-cream/15")}>
+        <span
+          className={clsx(
+            "absolute top-1 grid size-4 place-items-center rounded-full transition-all",
+            on ? "left-6 bg-ink" : "left-1 bg-cream/60",
+          )}
+        >
+          {pending && (
+            <span
+              aria-hidden
+              className={clsx(
+                "size-3 animate-spin rounded-full border-[1.5px] border-t-transparent",
+                on ? "border-emerald-300" : "border-ink",
+              )}
+            />
+          )}
+        </span>
       </span>
-      <span className={clsx("w-14 text-left", pending ? "text-muted" : on ? "text-emerald-300" : "text-muted")}>
-        {pending ? "Đang lưu…" : on ? "Đang hiện" : "Đang ẩn"}
+      <span className={clsx("w-[4.5rem] whitespace-nowrap text-left transition-colors", on ? "text-emerald-300" : "text-muted")}>
+        {on ? "Đang hiện" : "Đang ẩn"}
       </span>
     </button>
   );

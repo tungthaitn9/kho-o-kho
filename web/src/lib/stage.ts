@@ -152,7 +152,55 @@ export type StageSettings = {
   showCounter: boolean;
   showArrows: boolean;
   eyebrow: string;
+  marquee: MarqueeSettings;
 };
+
+/** Dải chữ chạy dưới banner trang chủ */
+export type MarqueeSettings = {
+  show: boolean;
+  items: string[];
+  speed: MarqueeSpeed;
+  tilt: boolean;
+};
+export const MARQUEE_SPEEDS = { slow: "Chậm", normal: "Vừa", fast: "Nhanh" } as const;
+export type MarqueeSpeed = keyof typeof MARQUEE_SPEEDS;
+/** số giây cho một vòng chạy, theo tốc độ (dải càng dài càng cần lâu hơn) */
+export const MARQUEE_SECONDS: Record<MarqueeSpeed, number> = { slow: 48, normal: 32, fast: 20 };
+export const MARQUEE_MAX_ITEMS = 12;
+export const MARQUEE_MAX_LEN = 60;
+
+export const DEFAULT_MARQUEE: MarqueeSettings = {
+  show: true,
+  items: [
+    "Sấy than thủ công",
+    "Không chất bảo quản độc hại",
+    "Ship toàn quốc 2–4 ngày",
+    "Đổi trả trong 7 ngày",
+    "Đã tự công bố sản phẩm",
+    "Hũ kín — mở là ăn",
+  ],
+  speed: "normal",
+  tilt: true,
+};
+
+/** Làm sạch dữ liệu dải chữ (từ DB hoặc form): bỏ dòng trống, cắt độ dài, giới hạn số dòng */
+export function normalizeMarquee(v: unknown): MarqueeSettings {
+  const r = obj(v);
+  const d = DEFAULT_MARQUEE;
+  const items = Array.isArray(r.items)
+    ? r.items
+        .filter((x): x is string => typeof x === "string")
+        .map((x) => x.trim().slice(0, MARQUEE_MAX_LEN))
+        .filter(Boolean)
+        .slice(0, MARQUEE_MAX_ITEMS)
+    : d.items;
+  return {
+    show: bool(r.show, d.show),
+    items: Array.isArray(r.items) ? items : d.items,
+    speed: pick(r.speed, Object.keys(MARQUEE_SPEEDS) as MarqueeSpeed[], d.speed),
+    tilt: bool(r.tilt, d.tilt),
+  };
+}
 
 export const DEFAULT_SETTINGS: StageSettings = {
   layout: "split",
@@ -165,6 +213,7 @@ export const DEFAULT_SETTINGS: StageSettings = {
   showCounter: true,
   showArrows: true,
   eyebrow: "Khô ăn liền đóng hộp · Sấy than thủ công",
+  marquee: DEFAULT_MARQUEE,
 };
 
 export type StageTemplate = { id: string; name: string; config: StageConfig };
@@ -249,6 +298,7 @@ export function normalizeSettings(row: unknown): StageSettings {
     showCounter: bool(r.show_counter, d.showCounter),
     showArrows: bool(r.show_arrows, d.showArrows),
     eyebrow: typeof r.eyebrow === "string" && r.eyebrow.trim() ? r.eyebrow.trim() : d.eyebrow,
+    marquee: r.marquee == null ? d.marquee : normalizeMarquee(r.marquee),
   };
 }
 

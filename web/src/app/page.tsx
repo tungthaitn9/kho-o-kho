@@ -64,7 +64,7 @@ export default async function Home() {
       {onStage.length > 0 && (
         <ProductStage products={onStage} configs={resolveConfigs(onStage, stage)} settings={stage.settings} />
       )}
-      <Marquee />
+      <Marquee settings={stage.settings.marquee} />
       <ProductGrid products={products} />
       <Story />
       <VideoShowcase key={video.mp4} src={video.mp4} poster={video.poster} />

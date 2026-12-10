@@ -1,8 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import Link, { useLinkStatus } from "next/link";
-import { Spinner } from "./SubmitButton";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
@@ -26,20 +25,9 @@ export function AdminNav() {
             l.match(pathname) ? "bg-cream text-ink" : "text-muted hover:text-cream",
           )}
         >
-          <NavLabel>{l.label}</NavLabel>
+          {l.label}
         </Link>
       ))}
     </nav>
-  );
-}
-
-/** Bấm chuyển trang là có vòng xoay ngay, không phải chờ máy chủ trả trang mới. */
-function NavLabel({ children }: { children: React.ReactNode }) {
-  const { pending } = useLinkStatus();
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {children}
-      {pending && <Spinner className="size-3" />}
-    </span>
   );
 }
