@@ -62,12 +62,26 @@ export function CartFx() {
   const [flights, setFlights] = useState<Flight[]>([]);
   const [bursts, setBursts] = useState<Burst[]>([]);
   const seq = useRef(0);
+  const landTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
   const arrive = useCallback((item: CartFxItem, at?: { x: number; y: number }) => {
     const id = ++seq.current;
     window.dispatchEvent(new CustomEvent<number>(CART_ARRIVE, { detail: item.qty }));
     if (at) setBursts((b) => [...b, { id, x: at.x, y: at.y, accent: item.accent, qty: item.qty }]);
   }, []);
+
+  /** Hũ chạm giỏ (một lần duy nhất, dù do hiệu ứng xong hay do hẹn giờ dự phòng) */
+  const land = useCallback(
+    (id: number, item: CartFxItem, to: { x: number; y: number }) => {
+      const t = landTimers.current.get(id);
+      if (t === undefined) return;
+      clearTimeout(t);
+      landTimers.current.delete(id);
+      setFlights((all) => all.filter((x) => x.id !== id));
+      arrive(item, document.hidden ? undefined : to);
+    },
+    [arrive],
+  );
 
   useEffect(() => {
     const onFly = (e: Event) => {
@@ -79,11 +93,14 @@ export function CartFx() {
       if (!from || !to || reduce) return arrive(item, reduce ? undefined : to);
       const start = { x: from.left + from.width / 2, y: from.top + from.height / 2 };
       const { xs, ys } = arc(start, to);
-      setFlights((f) => [...f, { id: ++seq.current, item, xs, ys, to }]);
+      const id = ++seq.current;
+      setFlights((f) => [...f, { id, item, xs, ys, to }]);
+      // dự phòng: tab bị ẩn thì trình duyệt dừng hiệu ứng, vẫn phải cộng số vào giỏ
+      landTimers.current.set(id, setTimeout(() => land(id, item, to), FLY_SECONDS * 1000 + 700));
     };
     window.addEventListener(CART_FLY, onFly);
     return () => window.removeEventListener(CART_FLY, onFly);
-  }, [arrive]);
+  }, [arrive, land]);
 
   return (
     <>
@@ -124,10 +141,7 @@ export function CartFx() {
                 y: { duration: FLY_SECONDS, ease: [0.55, 0, 0.35, 1], times },
                 default: { duration: FLY_SECONDS, ease: "easeIn", times: [0, 0.25, 0.6, 1] },
               }}
-              onAnimationComplete={() => {
-                setFlights((all) => all.filter((x) => x.id !== f.id));
-                arrive(f.item, f.to);
-              }}
+              onAnimationComplete={() => land(f.id, f.item, f.to)}
               style={{ filter: `drop-shadow(0 0 18px ${f.item.accent})` }}
             >
               <Thumb item={f.item} className="h-full w-full" />

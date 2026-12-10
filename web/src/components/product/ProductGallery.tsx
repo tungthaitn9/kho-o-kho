@@ -1,106 +1,99 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { ProductImage } from "@/lib/types";
+import { Lightbox } from "./Lightbox";
 
-/** Bộ sưu tập ảnh thật ở trang chi tiết + xem ảnh lớn (dialog gốc của trình duyệt: có sẵn Esc, khoá focus). */
+/** Ô nào to, ô nào nhỏ trên máy tính, tuỳ số ảnh (tối đa 5 ô; ô cuối ghi "+N" nếu còn ảnh) */
+function tileClass(n: number, i: number) {
+  if (n === 1) return "md:col-span-4 md:row-span-2";
+  if (n === 2) return "md:col-span-2 md:row-span-2";
+  if (i === 0) return "md:col-span-2 md:row-span-2";
+  if (n === 3) return "md:col-span-2";
+  if (n === 4) return i === 1 ? "md:col-span-2" : "";
+  return "";
+}
+
+/** Bộ sưu tập ảnh thật ở trang chi tiết; bấm ảnh để xem toàn màn hình */
 export function ProductGallery({ images, name }: { images: ProductImage[]; name: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [index, setIndex] = useState(0);
-
-  const open = (i: number) => {
-    setIndex(i);
-    dialog.current?.showModal();
-  };
-  const go = useCallback((d: number) => setIndex((i) => (i + d + images.length) % images.length), [images.length]);
-
-  useEffect(() => {
-    const el = dialog.current;
-    if (!el) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") go(1);
-      if (e.key === "ArrowLeft") go(-1);
-    };
-    el.addEventListener("keydown", onKey);
-    return () => el.removeEventListener("keydown", onKey);
-  }, [go]);
-
+  const [open, setOpen] = useState<number | null>(null);
   if (!images.length) return null;
-  const current = images[index];
+  const n = images.length;
+  const shown = images.slice(0, 5);
 
   return (
-    <section aria-labelledby="gallery-title" className="scroll-mt-24 mx-auto max-w-7xl px-5 pb-16 md:px-8">
-      <h2 id="gallery-title" className="mb-5 font-display text-3xl font-extrabold">
-        Hình ảnh thực tế
-      </h2>
-      <ul className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
-        {images.map((img, i) => (
-          <li key={img.url} className="w-[70vw] shrink-0 snap-start md:w-auto">
-            <button
-              type="button"
-              onClick={() => open(i)}
-              className="group relative block aspect-square w-full overflow-hidden rounded-2xl bg-ink-2"
-              aria-label={`Xem ảnh lớn: ${img.alt}`}
+    <section aria-labelledby="gallery-title" className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-16 md:px-8">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Ảnh chụp thật</p>
+          <h2 id="gallery-title" className="mt-1 font-display text-3xl font-extrabold md:text-4xl">
+            Hình ảnh thực tế
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(0)}
+          className="group flex shrink-0 items-center gap-2 rounded-full border border-cream/15 px-4 py-2 text-sm font-semibold transition-colors hover:border-cream/40 hover:bg-cream/5"
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+          Xem {n} ảnh
+        </button>
+      </div>
+
+      <ul
+        className={
+          "-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 md:pb-0 " +
+          (n <= 2 ? "md:h-[26rem] md:grid-rows-1" : "md:h-[34rem] md:grid-rows-2")
+        }
+      >
+        {shown.map((img, i) => {
+          const more = i === shown.length - 1 && n > shown.length ? n - shown.length : 0;
+          return (
+            <li
+              key={img.url}
+              className={`relative aspect-[4/5] w-[78vw] shrink-0 snap-center md:aspect-auto md:w-auto ${tileClass(Math.min(n, 5), i)} ${n <= 2 ? "md:row-span-1" : ""}`}
             >
-              <Image
-                src={img.url}
-                alt={img.alt}
-                fill
-                sizes="(max-width: 768px) 70vw, 300px"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </button>
-          </li>
-        ))}
+              <button
+                type="button"
+                onClick={() => setOpen(i)}
+                aria-label={more ? `Xem thêm ${more} ảnh` : `Xem ảnh lớn: ${img.alt}`}
+                className="group absolute inset-0 block cursor-zoom-in overflow-hidden rounded-3xl bg-ink-2 ring-1 ring-cream/10 transition-shadow duration-500 hover:shadow-[0_20px_50px_-15px_rgb(0_0_0/0.8)]"
+              >
+                <Image
+                  src={img.url}
+                  alt={img.alt}
+                  fill
+                  sizes={i === 0 ? "(max-width: 768px) 80vw, 50vw" : "(max-width: 768px) 80vw, 25vw"}
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                />
+                {/* rê chuột: tối dần từ dưới, hiện tên ảnh và nút phóng to */}
+                <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-100" />
+                <span className="absolute right-3 top-3 grid size-10 scale-75 place-items-center rounded-full bg-white/15 opacity-0 ring-1 ring-white/20 backdrop-blur-md transition duration-300 group-hover:scale-100 group-hover:opacity-100">
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+                  </svg>
+                </span>
+                <span className="absolute inset-x-4 bottom-3 translate-y-1 truncate text-left text-sm text-cream/90 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                  {img.alt}
+                </span>
+                {more > 0 && (
+                  <span className="absolute inset-0 grid place-items-center bg-black/55 backdrop-blur-[2px] transition-colors group-hover:bg-black/45">
+                    <span className="text-center font-display">
+                      <span className="block text-4xl font-extrabold">+{more}</span>
+                      <span className="text-sm text-cream/75">ảnh nữa</span>
+                    </span>
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
-      <dialog
-        ref={dialog}
-        aria-label={`Ảnh ${name}`}
-        onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="m-auto h-dvh max-h-none w-screen max-w-none bg-transparent p-0 backdrop:bg-ink/95"
-      >
-        <div className="relative grid h-full place-items-center p-4 md:p-12" onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}>
-          {current && (
-            <figure className="relative h-full w-full max-w-5xl">
-              <Image src={current.url} alt={current.alt} fill sizes="100vw" className="object-contain" />
-              <figcaption className="absolute inset-x-0 -bottom-1 text-center text-sm text-cream/70">
-                {current.alt} · {index + 1}/{images.length}
-              </figcaption>
-            </figure>
-          )}
-          <button
-            type="button"
-            autoFocus
-            onClick={() => dialog.current?.close()}
-            className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-cream text-xl text-ink"
-            aria-label="Đóng"
-          >
-            ×
-          </button>
-          {images.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => go(-1)}
-                className="absolute left-3 grid size-11 place-items-center rounded-full bg-cream/15 text-2xl text-cream hover:bg-cream/25"
-                aria-label="Ảnh trước"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                onClick={() => go(1)}
-                className="absolute right-3 grid size-11 place-items-center rounded-full bg-cream/15 text-2xl text-cream hover:bg-cream/25"
-                aria-label="Ảnh sau"
-              >
-                ›
-              </button>
-            </>
-          )}
-        </div>
-      </dialog>
+      <Lightbox images={images} name={name} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
     </section>
   );
 }
