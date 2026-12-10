@@ -139,3 +139,52 @@ body {
 body:has([data-admin]) [data-site-chrome] {
   display: none;
 }
+
+/* Thanh sáng chuyển trang (NavProgress): admin và trang bán hàng */
+@keyframes nav-progress-grow {
+  from {
+    width: 0;
+  }
+  to {
+    width: 88%;
+  }
+}
+@keyframes nav-progress-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(500%);
+  }
+}
+@keyframes nav-progress-fade {
+  to {
+    opacity: 0;
+  }
+}
+.nav-progress {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0 999px 999px 0;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent), 0 0 3px var(--accent);
+  animation: nav-progress-grow 8s cubic-bezier(0.08, 0.7, 0.2, 1) forwards;
+}
+.nav-progress-done {
+  width: 100% !important;
+  animation: nav-progress-fade 0.3s 0.15s ease-out forwards;
+  transition: width 0.15s ease-out;
+}
+.nav-progress-shine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent);
+  animation: nav-progress-shine 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress-shine {
+    display: none;
+  }
+}

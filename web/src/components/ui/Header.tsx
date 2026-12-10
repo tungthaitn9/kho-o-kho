@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { motion, useAnimationControls } from "motion/react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { site } from "@/lib/site";
+import { NavProgress } from "./NavProgress";
 
 export function Header() {
   const { count, bump } = useCart();
@@ -27,6 +28,9 @@ export function Header() {
       data-accent-scope
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-500 ${scrolled ? "border-b border-cream/10 bg-ink/90" : "border-b border-transparent"}`}
     >
+      <Suspense>
+        <NavProgress site delay={150} minMs={0} />
+      </Suspense>
       <div className={`mx-auto flex max-w-7xl items-center justify-between px-5 transition-[padding] duration-500 md:px-8 ${scrolled ? "py-2.5" : "py-4"}`}>
         <Link href="/" className="group flex items-center gap-2" aria-label={`${site.name} — trang chủ`}>
           <span className="grid h-9 w-9 place-items-center rounded-full bg-accent text-ink transition-colors duration-700">

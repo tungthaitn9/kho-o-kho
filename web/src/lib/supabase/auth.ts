@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -27,6 +28,9 @@ export async function supabaseServer() {
 
 /** Bắt buộc là admin, không thì chuyển về trang đăng nhập. Gọi ở MỌI trang và action admin. */
 export const requireAdmin = cache(async () => {
+  // Trang admin luôn dựng theo từng lần xem: Supabase đọc giờ hiện tại (Date.now) để kiểm tra phiên,
+  // Next không cho đọc giờ khi dựng sẵn/tải trước trang.
+  await connection();
   const sb = await supabaseServer();
   if (!sb) redirect("/admin/login?e=config");
   const { data } = await sb.auth.getClaims();

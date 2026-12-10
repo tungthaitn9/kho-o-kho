@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/admin/actions";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { NavProgress, PageWaiting } from "@/components/ui/NavProgress";
 import { site } from "@/lib/site";
 import { requireAdmin } from "@/lib/supabase/auth";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -22,6 +23,9 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
   return (
     <>
       <header className="sticky top-0 z-20 border-b border-cream/10 bg-ink">
+        <Suspense>
+          <NavProgress />
+        </Suspense>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
           <Link href="/admin" className="font-display text-lg font-extrabold">
             {site.name} <span className="text-accent">Admin</span>
@@ -40,7 +44,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-5 py-8">
-        <Suspense fallback={<p className="text-muted">Đang tải…</p>}>{children}</Suspense>
+        <Suspense fallback={<PageWaiting />}>{children}</Suspense>
       </div>
     </>
   );
