@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { Card, Empty, PageTitle } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/admin";
 import { requireAdmin } from "@/lib/supabase/auth";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 
 export const metadata: Metadata = { title: "Đánh giá" };
 
@@ -89,14 +90,15 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/admin/da
                 <form action={setReviewApproved}>
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="approved" value={String(!r.is_approved)} />
-                  <button
+                  <SubmitButton
+                    pendingText={r.is_approved ? "Đang ẩn…" : "Đang duyệt…"}
                     className={clsx(
-                      "rounded-full px-4 py-1.5 text-sm font-semibold",
+                      "rounded-full px-4 py-1.5 text-sm font-semibold disabled:opacity-70",
                       r.is_approved ? "border border-cream/15 text-cream hover:border-cream/40" : "bg-emerald-400 text-ink",
                     )}
                   >
                     {r.is_approved ? "Ẩn" : "Duyệt"}
-                  </button>
+                  </SubmitButton>
                 </form>
                 <form action={deleteReview}>
                   <input type="hidden" name="id" value={r.id} />

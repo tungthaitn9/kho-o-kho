@@ -15,6 +15,7 @@ import {
 import { Section, SelectRow, SliderRow, ToggleRow, pct, sec, times } from "./stage-controls";
 import { StagePreviewFrame } from "./StagePreviewFrame";
 import { inputCls } from "./ui";
+import { Spinner } from "./SubmitButton";
 
 type Group = Exclude<keyof StageConfig, "duration">;
 
@@ -67,7 +68,14 @@ export function TemplateEditor({
             disabled={saving || !dirty}
             className="shrink-0 rounded-full bg-accent px-5 font-semibold text-ink disabled:opacity-50"
           >
-            {saving ? "Đang lưu…" : dirty ? "Lưu mẫu" : "Đã lưu"}
+            {saving ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <Spinner />
+                Đang lưu…
+              </span>
+            ) : (
+              dirty ? "Lưu mẫu" : "Đã lưu"
+            )}
           </button>
         </div>
         {status && (

@@ -7,6 +7,7 @@ import { LayoutPicker } from "./LayoutPicker";
 import { Section, SelectRow, ToggleRow } from "./stage-controls";
 import { StagePreviewFrame } from "./StagePreviewFrame";
 import { inputCls } from "./ui";
+import { Spinner } from "./SubmitButton";
 
 export function StageSettingsForm({
   settings: initial,
@@ -96,7 +97,14 @@ export function StageSettingsForm({
           }
           className="w-full rounded-full bg-accent py-3 font-semibold text-ink disabled:opacity-50"
         >
-          {saving ? "Đang lưu…" : dirty ? "Lưu cài đặt" : "Đã lưu"}
+          {saving ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <Spinner />
+              Đang lưu…
+            </span>
+          ) : (
+            dirty ? "Lưu cài đặt" : "Đã lưu"
+          )}
         </button>
       </div>
 

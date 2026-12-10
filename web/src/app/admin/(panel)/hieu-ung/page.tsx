@@ -5,6 +5,7 @@ import { StageSettingsForm } from "@/components/admin/StageSettingsForm";
 import { Card, PageTitle } from "@/components/admin/ui";
 import { BG_STYLES, JAR_MOVES, normalizeConfig, normalizeSettings, PARTICLE_EFFECTS } from "@/lib/stage";
 import { requireAdmin } from "@/lib/supabase/auth";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 
 export const metadata: Metadata = { title: "Hiệu ứng trang chủ" };
 
@@ -44,7 +45,9 @@ export default async function StagePage() {
           <p className="text-sm text-muted">Mỗi mẫu là một bộ chuyển động: hũ, nền, chữ, hạt bay. Sửa mẫu thì mọi sản phẩm dùng mẫu đó đổi theo.</p>
         </div>
         <form action={createTemplate}>
-          <button className="rounded-full bg-cream px-4 py-2 text-sm font-semibold text-ink">+ Tạo mẫu mới</button>
+          <SubmitButton pendingText="Đang tạo…" className="rounded-full bg-cream px-4 py-2 text-sm font-semibold text-ink disabled:opacity-70">
+            + Tạo mẫu mới
+          </SubmitButton>
         </form>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -70,7 +73,9 @@ export default async function StagePage() {
                 </Link>
                 <form action={createTemplate}>
                   <input type="hidden" name="from" value={tpl.id} />
-                  <button className="rounded-full px-3 py-1.5 text-muted hover:text-cream">Nhân bản</button>
+                  <SubmitButton pendingText="Đang nhân bản…" className="rounded-full px-3 py-1.5 text-muted hover:text-cream">
+                    Nhân bản
+                  </SubmitButton>
                 </form>
               </div>
             </Card>

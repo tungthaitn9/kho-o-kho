@@ -4,13 +4,16 @@ import { signOut } from "@/app/admin/actions";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { site } from "@/lib/site";
 import { requireAdmin } from "@/lib/supabase/auth";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 
 async function Account() {
   const { email } = await requireAdmin();
   return (
     <form action={signOut} className="flex items-center gap-3 text-sm text-muted">
       <span className="hidden sm:inline">{email}</span>
-      <button className="rounded-full border border-cream/15 px-3 py-1.5 text-cream hover:border-accent">Đăng xuất</button>
+      <SubmitButton pendingText="Đang thoát…" className="rounded-full border border-cream/15 px-3 py-1.5 text-cream hover:border-accent">
+        Đăng xuất
+      </SubmitButton>
     </form>
   );
 }

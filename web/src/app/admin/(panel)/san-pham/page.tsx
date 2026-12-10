@@ -7,6 +7,7 @@ import { NewProductForm } from "@/components/admin/NewProductForm";
 import { Card, Empty, PageTitle } from "@/components/admin/ui";
 import { formatVnd } from "@/lib/site";
 import { requireAdmin } from "@/lib/supabase/auth";
+import { PublishSwitch } from "@/components/admin/PublishSwitch";
 
 export const metadata: Metadata = { title: "Sản phẩm" };
 
@@ -97,30 +98,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/s
                 <form action={togglePublished}>
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="next" value={String(!p.is_published)} />
-                  <button
-                    role="switch"
-                    aria-checked={p.is_published}
-                    aria-label={`Hiện ${p.name} trên web`}
-                    title={p.is_published ? "Bấm để ẩn khỏi web" : "Bấm để hiện lên web"}
-                    className="flex items-center gap-2 text-sm"
-                  >
-                    <span
-                      className={clsx(
-                        "relative h-6 w-11 rounded-full transition-colors",
-                        p.is_published ? "bg-emerald-400" : "bg-cream/15",
-                      )}
-                    >
-                      <span
-                        className={clsx(
-                          "absolute top-1 size-4 rounded-full bg-ink transition-all",
-                          p.is_published ? "left-6" : "left-1 bg-cream/60",
-                        )}
-                      />
-                    </span>
-                    <span className={clsx("w-14 text-left", p.is_published ? "text-emerald-300" : "text-muted")}>
-                      {p.is_published ? "Đang hiện" : "Đang ẩn"}
-                    </span>
-                  </button>
+                  <PublishSwitch name={p.name} published={p.is_published} />
                 </form>
                 <Link href={`/admin/san-pham/${p.slug}`} className="rounded-full border border-cream/15 px-4 py-1.5 text-sm hover:border-accent">
                   Sửa

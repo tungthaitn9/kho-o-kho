@@ -6,6 +6,7 @@ import type { StageSettings, StageTemplate } from "@/lib/stage";
 import type { Ingredient } from "@/lib/types";
 import { ProductEffectCard } from "./ProductEffectCard";
 import { Card, Field, inputCls } from "./ui";
+import { Spinner } from "./SubmitButton";
 
 export type EditableProduct = {
   id: string;
@@ -154,7 +155,14 @@ export function ProductForm({
             </p>
           )}
           <button disabled={pending} className="w-full rounded-full bg-accent py-3 font-semibold text-ink disabled:opacity-60">
-            {pending ? "Đang lưu…" : "Lưu thay đổi"}
+            {pending ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <Spinner />
+                Đang lưu…
+              </span>
+            ) : (
+              "Lưu thay đổi"
+            )}
           </button>
         </Card>
       </div>

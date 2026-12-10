@@ -7,6 +7,7 @@ import { Card } from "@/components/admin/ui";
 import { ORDER_STATUSES, formatDateTime, statusOf } from "@/lib/admin";
 import { formatVnd } from "@/lib/site";
 import { requireAdmin } from "@/lib/supabase/auth";
+import { SubmitButton } from "@/components/admin/SubmitButton";
 
 export const metadata: Metadata = { title: "Chi tiết đơn" };
 
@@ -84,7 +85,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/don-hang/[
                 <form key={s.value} action={setOrderStatus}>
                   <input type="hidden" name="id" value={o.id} />
                   <input type="hidden" name="status" value={s.value} />
-                  <button
+                  <SubmitButton
+                    pendingText="Đang lưu…"
                     disabled={s.value === o.status}
                     className={clsx(
                       "w-full rounded-lg border px-3 py-2 text-sm transition-colors",
@@ -92,7 +94,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/don-hang/[
                     )}
                   >
                     {s.label}
-                  </button>
+                  </SubmitButton>
                 </form>
               ))}
             </div>

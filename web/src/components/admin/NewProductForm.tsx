@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { createProduct } from "@/app/admin/actions";
 import { Card, Field, inputCls } from "./ui";
+import { Spinner } from "./SubmitButton";
 
 /** Tạo nhanh sản phẩm: tên + một quy cách + giá. Phần còn lại điền ở trang sửa. */
 export function NewProductForm() {
@@ -30,7 +31,14 @@ export function NewProductForm() {
         </Field>
         <div className="flex gap-2 pb-px">
           <button disabled={pending} className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-ink disabled:opacity-60">
-            {pending ? "Đang tạo…" : "Tạo"}
+            {pending ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <Spinner />
+                Đang tạo…
+              </span>
+            ) : (
+              "Tạo"
+            )}
           </button>
           <button type="button" onClick={() => setOpen(false)} className="rounded-full px-3 py-2.5 text-sm text-muted hover:text-cream">
             Huỷ

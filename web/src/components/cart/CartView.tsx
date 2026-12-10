@@ -7,6 +7,7 @@ import { createOrder, type OrderState } from "@/actions/order";
 import { JarArt } from "@/components/art/JarArt";
 import { formatVnd, site } from "@/lib/site";
 import { useCart } from "./CartProvider";
+import { Spinner } from "@/components/admin/SubmitButton";
 
 export function CartView() {
   const { items, subtotal, setQty, clear } = useCart();
@@ -113,7 +114,14 @@ export function CartView() {
             disabled={pending || items.length === 0}
             className="h-14 w-full rounded-full bg-accent font-semibold text-ink transition-[filter,opacity] hover:brightness-110 disabled:opacity-50"
           >
-            {pending ? "Đang gửi đơn…" : `Đặt hàng — ${formatVnd(subtotal + shipping)}`}
+            {pending ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <Spinner />
+                Đang gửi đơn…
+              </span>
+            ) : (
+              `Đặt hàng — ${formatVnd(subtotal + shipping)}`
+            )}
           </button>
         </form>
       </section>

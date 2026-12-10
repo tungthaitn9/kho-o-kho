@@ -2,8 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
+import { SubmitButton } from "./SubmitButton";
 import { signIn, signOut } from "@/app/admin/actions";
 import { Field, inputCls } from "./ui";
+import { Spinner } from "./SubmitButton";
 
 const notes: Record<string, string> = {
   config: "Chưa cấu hình Supabase: điền NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY trong .env.local.",
@@ -33,12 +35,21 @@ export function LoginForm() {
           disabled={pending}
           className="w-full rounded-full bg-accent py-3 font-semibold text-ink transition-opacity disabled:opacity-60"
         >
-          {pending ? "Đang đăng nhập…" : "Đăng nhập"}
+          {pending ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <Spinner />
+              Đang đăng nhập…
+            </span>
+          ) : (
+            "Đăng nhập"
+          )}
         </button>
       </form>
       {e === "forbidden" && (
         <form action={signOut} className="mt-3 text-center">
-          <button className="text-sm text-muted underline">Đăng xuất tài khoản hiện tại</button>
+          <SubmitButton pendingText="Đang đăng xuất…" className="text-sm text-muted underline">
+            Đăng xuất tài khoản hiện tại
+          </SubmitButton>
         </form>
       )}
     </>
