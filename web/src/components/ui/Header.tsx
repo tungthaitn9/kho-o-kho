@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { motion, useAnimationControls } from "motion/react";
 import { Suspense, useEffect, useState } from "react";
+import { CART_ARRIVE, CART_FLY } from "@/components/cart/CartFx";
 import { useCart } from "@/components/cart/CartProvider";
 import { site } from "@/lib/site";
 import { NavProgress } from "./NavProgress";
 
 export function Header() {
-  const { count, bump } = useCart();
+  const { count } = useCart();
   const controls = useAnimationControls();
   const [scrolled, setScrolled] = useState(false);
 
@@ -19,9 +20,22 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // số trên giỏ chỉ tăng khi hũ bay tới nơi; lúc đó icon giỏ nảy lên
+  const [inFlight, setInFlight] = useState(0);
+  const shown = Math.max(0, count - inFlight);
   useEffect(() => {
-    if (bump > 0) controls.start({ scale: [1, 1.35, 0.9, 1], rotate: [0, -12, 8, 0], transition: { duration: 0.6 } });
-  }, [bump, controls]);
+    const onFly = (e: Event) => setInFlight((n) => n + (e as CustomEvent<{ qty: number }>).detail.qty);
+    const onArrive = (e: Event) => {
+      setInFlight((n) => Math.max(0, n - (e as CustomEvent<number>).detail));
+      controls.start({ scale: [1, 1.3, 0.88, 1.06, 1], rotate: [0, -10, 7, -3, 0], transition: { duration: 0.65 } });
+    };
+    window.addEventListener(CART_FLY, onFly);
+    window.addEventListener(CART_ARRIVE, onArrive);
+    return () => {
+      window.removeEventListener(CART_FLY, onFly);
+      window.removeEventListener(CART_ARRIVE, onArrive);
+    };
+  }, [controls]);
 
   return (
     <header
@@ -59,9 +73,15 @@ export function Header() {
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
             <span className="hidden sm:inline">Giỏ hàng</span>
-            <span className="grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-ink transition-colors duration-700">
-              {count}
-            </span>
+            <motion.span
+              key={shown}
+              initial={{ scale: shown ? 1.6 : 1 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              className="grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-ink transition-colors duration-700"
+            >
+              {shown}
+            </motion.span>
           </Link>
         </motion.div>
       </div>

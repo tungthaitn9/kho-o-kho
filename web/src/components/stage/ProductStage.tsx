@@ -16,6 +16,7 @@ import {
 } from "motion/react";
 import { ViewTransition, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ProductVisual } from "@/components/art/ProductVisual";
+import { flyToCart } from "@/components/cart/CartFx";
 import { useCart } from "@/components/cart/CartProvider";
 import { AnimatedPrice } from "@/components/ui/AnimatedPrice";
 import { MagneticButton } from "@/components/ui/MagneticButton";
@@ -487,7 +488,13 @@ const SceneText = memo(function SceneText({
         <motion.div custom={5} variants={lines} className={`mt-5 flex flex-wrap gap-3 md:mt-7 ${row}`}>
           <button
             type="button"
-            onClick={() => add({ sku: v.sku, slug: product.slug, name: product.name, label: v.label, price: v.price, accent: product.accent })}
+            onClick={(e) => {
+              add({ sku: v.sku, slug: product.slug, name: product.name, label: v.label, price: v.price, accent: product.accent });
+              flyToCart(
+                { name: product.name, label: v.label, qty: 1, price: v.price, accent: product.accent, accentDeep: product.accentDeep, image: product.packshot },
+                e.currentTarget,
+              );
+            }}
             className="rounded-full bg-cream px-6 py-3 font-semibold text-ink transition-transform hover:scale-105 active:scale-95 md:px-7 md:py-3.5"
           >
             Thêm vào giỏ

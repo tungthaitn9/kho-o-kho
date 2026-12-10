@@ -1,31 +1,33 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { JarArt } from "@/components/art/JarArt";
+import { useEffect, useRef, useState } from "react";
+import { flyToCart } from "@/components/cart/CartFx";
 import { useCart } from "@/components/cart/CartProvider";
 import { AnimatedPrice } from "@/components/ui/AnimatedPrice";
 import { formatVnd } from "@/lib/site";
 import type { Product } from "@/lib/types";
 
-type Flyer = { id: number; from: DOMRect; to: DOMRect };
-
 export function BuyBox({ product }: { product: Product }) {
   const { add } = useCart();
   const [sku, setSku] = useState((product.variants.find((v) => v.isDefault) ?? product.variants[0]).sku);
   const [qty, setQty] = useState(1);
-  const [flyers, setFlyers] = useState<Flyer[]>([]);
+  const [added, setAdded] = useState(0); // >0: nút đổi thành "Đã thêm" một lúc (mỗi lần bấm tăng 1)
   const btnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(0), 1800);
+    return () => clearTimeout(t);
+  }, [added]);
   const v = product.variants.find((x) => x.sku === sku)!;
 
   const onAdd = (src?: HTMLElement | null) => {
     add({ sku: v.sku, slug: product.slug, name: product.name, label: v.label, price: v.price, accent: product.accent }, qty);
-    const target = document.getElementById("cart-icon");
-    const from = (src ?? btnRef.current)?.getBoundingClientRect();
-    if (target && from && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setFlyers((f) => [...f, { id: Date.now(), from, to: target.getBoundingClientRect() }]);
-    }
+    flyToCart(
+      { name: product.name, label: v.label, qty, price: v.price, accent: product.accent, accentDeep: product.accentDeep, image: product.packshot },
+      src ?? btnRef.current,
+    );
+    setAdded((n) => n + 1);
   };
 
   const discount = v.compareAtPrice ? Math.round((1 - v.price / v.compareAtPrice) * 100) : 0;
@@ -75,11 +77,42 @@ export function BuyBox({ product }: { product: Product }) {
         <motion.button
           ref={btnRef}
           type="button"
-          whileTap={{ scale: 0.95 }}
+          whileTap={{ scale: 0.94 }}
           onClick={(e) => onAdd(e.currentTarget)}
-          className="h-14 flex-1 rounded-full bg-accent px-8 font-semibold text-ink transition-colors duration-700 hover:brightness-110"
+          className="relative h-14 flex-1 overflow-hidden rounded-full bg-accent px-8 font-semibold text-ink transition-colors duration-700 hover:brightness-110"
         >
-          Thêm vào giỏ — {formatVnd(v.price * qty)}
+          {/* vệt sáng quét qua nút khi bấm */}
+          {added > 0 && (
+            <motion.span
+              key={added}
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+              initial={{ x: "0%" }}
+              animate={{ x: "450%" }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+            />
+          )}
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={added ? "ok" : "add"}
+              className="relative flex items-center justify-center gap-2"
+              initial={{ y: 22, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -22, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 500, damping: 32 }}
+            >
+              {added ? (
+                <>
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, delay: 0.1 }} />
+                  </svg>
+                  Đã thêm vào giỏ
+                </>
+              ) : (
+                <>Thêm vào giỏ — {formatVnd(v.price * qty)}</>
+              )}
+            </motion.span>
+          </AnimatePresence>
         </motion.button>
       </div>
 
@@ -94,30 +127,6 @@ export function BuyBox({ product }: { product: Product }) {
         </button>
       </div>
 
-      {flyers.length > 0 &&
-        createPortal(
-          <AnimatePresence>
-            {flyers.map((f) => (
-              <motion.div
-                key={f.id}
-                className="pointer-events-none fixed left-0 top-0 z-[70] h-20 w-16"
-                initial={{ x: f.from.left + f.from.width / 2 - 32, y: f.from.top - 40, scale: 1, opacity: 1 }}
-                animate={{
-                  x: [f.from.left + f.from.width / 2 - 32, (f.from.left + f.to.left) / 2, f.to.left + f.to.width / 2 - 32],
-                  y: [f.from.top - 40, Math.min(f.from.top, f.to.top) - 140, f.to.top - 20],
-                  scale: [1, 1.1, 0.25],
-                  rotate: [0, -20, 20],
-                  opacity: [1, 1, 0.4],
-                }}
-                transition={{ duration: 0.85, ease: [0.5, 0, 0.3, 1] }}
-                onAnimationComplete={() => setFlyers((all) => all.filter((x) => x.id !== f.id))}
-              >
-                <JarArt name={product.name} accent={product.accent} accentDeep={product.accentDeep} className="h-full w-full" />
-              </motion.div>
-            ))}
-          </AnimatePresence>,
-          document.body,
-        )}
     </div>
   );
 }

@@ -13,7 +13,7 @@ const SLIDE_SECONDS = 5;
 
 /**
  * Ảnh lớn trang chi tiết. Slide đầu: hũ (kéo ngang để xoay, nghiêng theo chuột, hạt bay quanh).
- * Các slide sau: ảnh thực tế của sản phẩm. Viền sáng chạy một vòng quanh khung thì sang slide kế;
+ * Các slide sau: ảnh thực tế của sản phẩm. Chấm đang xem dài ra và tự lấp đầy, đầy thì sang slide kế;
  * rê chuột / giữ tay / cuộn khỏi màn hình thì tạm dừng.
  */
 export function HeroVisual({ product }: { product: Product }) {
@@ -23,7 +23,6 @@ export function HeroVisual({ product }: { product: Product }) {
   const [index, setIndex] = useState(0);
   const [hover, setHover] = useState(false);
   const [visible, setVisible] = useState(true);
-  const [size, setSize] = useState({ w: 0, h: 0 }); // để vẽ viền sáng đúng theo khung bo góc
   const box = useRef<HTMLDivElement>(null);
 
   const mx = useMotionValue(0);
@@ -36,12 +35,7 @@ export function HeroVisual({ product }: { product: Product }) {
     if (!el || count < 2) return;
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.3 });
     io.observe(el);
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    ro.observe(el);
-    return () => {
-      io.disconnect();
-      ro.disconnect();
-    };
+    return () => io.disconnect();
   }, [count]);
 
   const go = (d: number) => setIndex((i) => (i + d + count) % count);
@@ -124,59 +118,41 @@ export function HeroVisual({ product }: { product: Product }) {
 
       {count > 1 && (
         <>
-          {/* Viền sáng chạy một vòng quanh khung ảnh: chạy hết vòng thì sang slide kế */}
-          {size.w > 0 && (
-            <svg
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-30 overflow-visible"
-              width={size.w}
-              height={size.h}
-              viewBox={`0 0 ${size.w} ${size.h}`}
-            >
-              <rect x="1.5" y="1.5" width={size.w - 3} height={size.h - 3} rx="34.5" fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="1.5" />
-              <rect
-                key={`${index}-${product.slug}`}
-                x="1.5"
-                y="1.5"
-                width={size.w - 3}
-                height={size.h - 3}
-                rx="34.5"
-                fill="none"
-                pathLength={100}
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="hero-ring"
-                style={{
-                  animationDuration: `${SLIDE_SECONDS}s`,
-                  animationPlayState: paused ? "paused" : "running",
-                }}
-                onAnimationEnd={() => go(1)}
-              />
-            </svg>
-          )}
-
-          {/* Chấm: chấm đang xem dài ra thành viên thuốc */}
+          {/* Chấm tiến trình: chấm đang xem dài ra thành viên thuốc, tự lấp đầy rồi sang slide kế */}
           <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center">
             <div className="flex items-center gap-1 rounded-full bg-black/30 px-2 py-1.5 ring-1 ring-white/10 backdrop-blur-md">
-              {Array.from({ length: count }, (_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setIndex(i)}
-                  aria-label={i === 0 ? "Xem hũ" : `Xem ảnh ${i}`}
-                  aria-current={i === index}
-                  className="group/dot grid h-4 cursor-pointer place-items-center px-0.5"
-                >
-                  <span
-                    className={
-                      "block h-1.5 rounded-full transition-all duration-500 ease-out " +
-                      (i === index
-                        ? "w-5 bg-cream shadow-[0_0_8px_rgb(255_236_200/0.8)]"
-                        : "w-1.5 bg-cream/40 group-hover/dot:bg-cream/80")
-                    }
-                  />
-                </button>
-              ))}
+              {Array.from({ length: count }, (_, i) => {
+                const active = i === index;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setIndex(i)}
+                    aria-label={i === 0 ? "Xem hũ" : `Xem ảnh ${i}`}
+                    aria-current={active}
+                    className="group/dot grid h-4 cursor-pointer place-items-center px-0.5"
+                  >
+                    <span
+                      className={
+                        "relative block h-2 overflow-hidden rounded-full transition-all duration-500 ease-out " +
+                        (active ? "w-9 bg-cream/35" : "w-2 bg-cream/45 group-hover/dot:bg-cream/80")
+                      }
+                    >
+                      {active && (
+                        <span
+                          key={`${index}-${product.slug}`}
+                          className="hero-fill absolute inset-0 origin-left rounded-full bg-cream"
+                          style={{
+                            animationDuration: `${SLIDE_SECONDS}s`,
+                            animationPlayState: paused ? "paused" : "running",
+                          }}
+                          onAnimationEnd={() => go(1)}
+                        />
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

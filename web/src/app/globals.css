@@ -189,21 +189,17 @@ body:has([data-admin]) [data-site-chrome] {
   }
 }
 
-/* Slide ảnh trang sản phẩm (HeroVisual): viền sáng chạy một vòng quanh khung ảnh lớn */
-@keyframes hero-ring {
+/* Slide ảnh trang sản phẩm (HeroVisual): chấm đang xem tự lấp đầy */
+@keyframes hero-fill {
   from {
-    stroke-dashoffset: 100;
+    transform: scaleX(0);
   }
   to {
-    stroke-dashoffset: 0;
+    transform: scaleX(1);
   }
 }
-.hero-ring {
-  stroke: #fff6e4;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  filter: drop-shadow(0 0 4px rgb(255 230 190 / 0.95)) drop-shadow(0 0 14px rgb(255 190 120 / 0.55));
-  animation: hero-ring 5s linear forwards;
+.hero-fill {
+  animation: hero-fill 5s linear forwards;
 }
 /* zoom chậm ảnh lớn (Ken Burns) */
 @keyframes hero-kenburns {

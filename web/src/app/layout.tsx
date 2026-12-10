@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Bricolage_Grotesque } from "next/font/google";
 import type { Organization, WebSite } from "schema-dts";
 import "./globals.css";
+import { CartFx } from "@/components/cart/CartFx";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FloatingContact } from "@/components/ui/FloatingContact";
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CartProvider>
           <div data-site-chrome className="contents">
             <Header />
+            <CartFx />
           </div>
           <main>{children}</main>
           <div data-site-chrome className="contents">
