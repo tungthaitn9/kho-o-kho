@@ -188,3 +188,37 @@ body:has([data-admin]) [data-site-chrome] {
     display: none;
   }
 }
+
+/* Slide ảnh trang sản phẩm (HeroVisual): viền sáng chạy một vòng quanh khung ảnh lớn */
+@keyframes hero-ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.hero-ring {
+  stroke: #fff6e4;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 4px rgb(255 230 190 / 0.95)) drop-shadow(0 0 14px rgb(255 190 120 / 0.55));
+  animation: hero-ring 5s linear forwards;
+}
+/* zoom chậm ảnh lớn (Ken Burns) */
+@keyframes hero-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+.hero-kenburns {
+  animation: hero-kenburns 6s linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-kenburns {
+    animation: none;
+  }
+}
