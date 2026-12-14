@@ -7,6 +7,7 @@ import { Reviews } from "@/components/sections/Reviews";
 import { Story } from "@/components/sections/Story";
 import { VideoShowcase } from "@/components/sections/VideoShowcase";
 import { ProductStage } from "@/components/stage/ProductStage";
+import { zaloHref } from "@/lib/contact";
 import type { HomeSectionId, HomeSettings } from "@/lib/home";
 import { resolveConfigs, shelfProducts, stageProducts, type StageData } from "@/lib/stage";
 import type { Product } from "@/lib/types";
@@ -45,7 +46,7 @@ export function HomeSections({
     gift: () => <GiftCombo content={home.gift} />,
     reviews: () => <Reviews products={products} title={home.reviews.title} />,
     faq: () => home.faq.items.length > 0 && <Faq items={home.faq.items} title={home.faq.title} />,
-    cta: () => <FinalCta content={home.cta} />,
+    cta: () => <FinalCta content={home.cta} zalo={zaloHref(settings.contact)} />,
   };
 
   return (

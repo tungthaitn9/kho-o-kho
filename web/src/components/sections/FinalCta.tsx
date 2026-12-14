@@ -1,9 +1,17 @@
 import Link from "next/link";
 import { Reveal } from "@/components/ui/Reveal";
+import { DEFAULT_CONTACT, zaloHref } from "@/lib/contact";
 import { DEFAULT_HOME, type HomeSettings } from "@/lib/home";
 import { formatVnd, site } from "@/lib/site";
 
-export function FinalCta({ content: c = DEFAULT_HOME.cta }: { content?: HomeSettings["cta"] }) {
+export function FinalCta({
+  content: c = DEFAULT_HOME.cta,
+  zalo = zaloHref(DEFAULT_CONTACT),
+}: {
+  content?: HomeSettings["cta"];
+  /** link Zalo theo thông tin liên hệ đã lưu */
+  zalo?: string;
+}) {
   const text = c.text.replaceAll("{freeship}", formatVnd(site.freeShipFrom));
   return (
     <section className="px-5 pb-24 md:px-8">
@@ -15,8 +23,8 @@ export function FinalCta({ content: c = DEFAULT_HOME.cta }: { content?: HomeSett
             <Link href={c.buttonHref} className="rounded-full bg-ink px-8 py-4 font-semibold text-cream transition-transform hover:scale-105">
               {c.buttonLabel}
             </Link>
-            {c.zaloLabel && (
-              <a href={site.zalo} target="_blank" rel="noopener noreferrer" className="rounded-full border-2 border-ink px-8 py-4 font-semibold hover:bg-ink/10">
+            {c.zaloLabel && zalo && (
+              <a href={zalo} target="_blank" rel="noopener noreferrer" className="rounded-full border-2 border-ink px-8 py-4 font-semibold hover:bg-ink/10">
                 {c.zaloLabel}
               </a>
             )}

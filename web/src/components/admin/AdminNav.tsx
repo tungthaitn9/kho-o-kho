@@ -13,6 +13,7 @@ const I = {
   stage: "M10 4a6 3 0 1 1 0 .01M4 7v6c0 1.7 2.7 3 6 3s6-1.3 6-3V7M10 10v6",
   shelf: "M3 4h14v13H3V4Zm0 4.5h14M3 13h14M6 6.5v2M9 6.5v2M7 11v2M11 11v2",
   video: "M3 5h10a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm11 3.5 4-2.5v8l-4-2.5",
+  contact: "M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 4.5h6M7 11h4",
 } as const;
 
 type NavLink = { href: string; label: string; icon: string; match: (p: string) => boolean };
@@ -32,6 +33,7 @@ export const ADMIN_GROUPS: { title: string; links: NavLink[] }[] = [
       { href: "/admin/hieu-ung", label: "Banner & hiệu ứng", icon: I.stage, match: (p: string) => p.startsWith("/admin/hieu-ung") },
       { href: "/admin/ke-trung-bay", label: "Kệ trưng bày", icon: I.shelf, match: (p: string) => p.startsWith("/admin/ke-trung-bay") },
       { href: "/admin/video", label: "Video", icon: I.video, match: (p: string) => p.startsWith("/admin/video") },
+      { href: "/admin/lien-he", label: "Liên hệ", icon: I.contact, match: (p: string) => p.startsWith("/admin/lien-he") },
     ],
   },
 ];

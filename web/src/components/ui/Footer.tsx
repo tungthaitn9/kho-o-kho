@@ -1,7 +1,18 @@
 import Link from "next/link";
+import { isPlaceholderLink, telHref, zaloHref } from "@/lib/contact";
+import { getContact } from "@/lib/queries";
 import { site } from "@/lib/site";
 
-export function Footer() {
+export async function Footer() {
+  const c = await getContact();
+  const tel = telHref(c.phone);
+  const zalo = zaloHref(c);
+  const socials = [
+    { label: "Zalo", href: zalo },
+    { label: "Facebook", href: c.facebook },
+    { label: "TikTok", href: c.tiktok },
+    { label: "Shopee", href: c.shopee },
+  ].filter((s) => s.href && !isPlaceholderLink(s.href));
   return (
     <footer className="border-t border-cream/10 bg-ink-2">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4 md:px-8">
@@ -9,14 +20,35 @@ export function Footer() {
           <p className="font-display text-2xl font-extrabold">{site.name}</p>
           <p className="mt-3 max-w-sm text-sm text-muted">{site.tagline}. Sấy than thủ công, đóng hũ kín, ship toàn quốc.</p>
           <address className="mt-5 space-y-1 text-sm not-italic text-cream/70">
-            <p>{site.address}</p>
-            <p>
-              Hotline: <a className="hover:text-accent" href={`tel:${site.phone.replace(/\s/g, "")}`}>{site.phone}</a>
-            </p>
-            <p>
-              Email: <a className="hover:text-accent" href={`mailto:${site.email}`}>{site.email}</a>
-            </p>
+            {c.address && <p>{c.address}</p>}
+            {tel && (
+              <p>
+                Hotline: <a className="hover:text-accent" href={tel}>{c.phone}</a>
+              </p>
+            )}
+            {c.email && (
+              <p>
+                Email: <a className="hover:text-accent" href={`mailto:${c.email}`}>{c.email}</a>
+              </p>
+            )}
+            {c.hours && <p className="text-cream/50">{c.hours}</p>}
           </address>
+          {socials.length > 0 && (
+            <ul className="mt-5 flex flex-wrap gap-2 text-sm">
+              {socials.map((s) => (
+                <li key={s.label}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block rounded-full border border-cream/15 px-3.5 py-1.5 text-cream/75 transition-colors hover:border-accent hover:text-accent"
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <nav aria-label="Sản phẩm">
           <p className="text-sm font-semibold">Sản phẩm</p>

@@ -10,6 +10,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { FloatingContact } from "@/components/ui/FloatingContact";
 import { Footer } from "@/components/ui/Footer";
 import { Header } from "@/components/ui/Header";
+import { isPlaceholderLink, telHref, zaloHref } from "@/lib/contact";
+import { getContact } from "@/lib/queries";
 import { site } from "@/lib/site";
 
 const body = Be_Vietnam_Pro({
@@ -55,21 +57,34 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-const orgLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: site.name,
-  url: site.url,
-  logo: `${site.url}/icon.svg`,
-  sameAs: [site.facebook, site.tiktok, site.zalo],
-  contactPoint: {
-    "@type": "ContactPoint",
-    telephone: site.phone,
-    contactType: "customer service",
-    areaServed: "VN",
-    availableLanguage: "Vietnamese",
-  },
-} satisfies Organization & { "@context": string };
+/** Thông tin doanh nghiệp cho Google: lấy SĐT, mạng xã hội admin đã lưu. */
+async function OrgJsonLd() {
+  const c = await getContact();
+  const sameAs = [c.facebook, c.tiktok, c.shopee, zaloHref(c)].filter((u) => u && !isPlaceholderLink(u));
+  const orgLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: site.name,
+    url: site.url,
+    logo: `${site.url}/icon.svg`,
+    ...(sameAs.length ? { sameAs } : {}),
+    ...(c.email ? { email: c.email } : {}),
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: c.phone,
+      contactType: "customer service",
+      areaServed: "VN",
+      availableLanguage: "Vietnamese",
+    },
+  } satisfies Organization & { "@context": string };
+  return <JsonLd data={orgLd as never} />;
+}
+
+/** Nút Zalo / gọi nổi theo thông tin liên hệ đã lưu. */
+async function Floating() {
+  const c = await getContact();
+  return <FloatingContact zalo={zaloHref(c)} tel={telHref(c.phone)} />;
+}
 
 const siteLd = {
   "@context": "https://schema.org",
@@ -83,7 +98,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${body.variable} ${display.variable} antialiased`}>
       <body className="min-h-dvh">
-        <JsonLd data={[orgLd, siteLd] as never} />
+        <JsonLd data={siteLd as never} />
+        <OrgJsonLd />
         <CartProvider>
           <div data-site-chrome className="contents">
             <Header />
@@ -92,7 +108,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main>{children}</main>
           <div data-site-chrome className="contents">
             <Footer />
-            <FloatingContact />
+            <Floating />
             <Suspense>
               <TetIdle />
             </Suspense>

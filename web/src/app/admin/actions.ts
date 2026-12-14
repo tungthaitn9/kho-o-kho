@@ -16,6 +16,7 @@ import {
   type StageConfig,
   type StageSettings,
 } from "@/lib/stage";
+import { normalizeContact, type ContactSettings } from "@/lib/contact";
 import { normalizeHome, type HomeSettings } from "@/lib/home";
 import { dispatchVideoRender, githubReady, recentVideoRuns } from "@/lib/github";
 import { videoLatestUrl } from "@/lib/hero-video";
@@ -485,6 +486,42 @@ export async function saveHome(input: HomeSettings): Promise<ActionResult> {
   }
   await refreshStore();
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
+}
+
+/** Thông tin liên hệ + nội dung trang Liên hệ: lưu riêng cột contact. */
+export async function saveContact(input: ContactSettings): Promise<ActionResult> {
+  const { sb } = await requireAdmin();
+  const contact = normalizeContact(input);
+  const { error } = await sb.from("stage_settings").upsert({ id: 1, contact, updated_at: new Date().toISOString() });
+  if (error) {
+    const missing = /contact/i.test(error.message) && /column|schema cache/i.test(error.message);
+    return {
+      ok: false,
+      message: missing
+        ? "Supabase chưa có chỗ lưu liên hệ. Chạy file supabase/contact.sql trong Supabase → SQL Editor rồi lưu lại."
+        : `Lỗi lưu liên hệ: ${error.message}`,
+    };
+  }
+  await refreshStore();
+  return { ok: true, message: "Đã lưu. Web đã cập nhật." };
+}
+
+/** Lời nhắn khách gửi từ trang Liên hệ: đánh dấu đã xử lý / chưa. */
+export async function setMessageHandled(formData: FormData) {
+  const { sb } = await requireAdmin();
+  const id = z.uuid().parse(formData.get("id"));
+  const handled = formData.get("handled") === "true";
+  const { error } = await sb.from("contact_messages").update({ handled }).eq("id", id);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+export async function deleteMessage(formData: FormData) {
+  const { sb } = await requireAdmin();
+  const id = z.uuid().parse(formData.get("id"));
+  const { error } = await sb.from("contact_messages").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  refresh();
 }
 
 /* ===== Video giới thiệu (GitHub Actions xuất, lưu trên Supabase) ===== */

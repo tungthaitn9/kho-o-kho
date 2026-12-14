@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { saveHome } from "@/app/admin/actions";
 import {
   DEFAULT_HOME,
@@ -14,12 +14,12 @@ import {
   type HomeSettings,
   type HomeStep,
 } from "@/lib/home";
-import { HomePreviewFrame } from "./HomePreviewFrame";
-import { Spinner } from "./SubmitButton";
+import { PreviewFrame } from "./PreviewFrame";
+import { SaveBar } from "./SaveBar";
 import { inputCls } from "./ui";
 
 /* ---------- ô nhập nhỏ gọn ---------- */
-function Text({
+export function Text({
   label,
   value,
   onChange,
@@ -56,7 +56,7 @@ function Text({
   );
 }
 
-const smallBtn =
+export const smallBtn =
   "grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-black/5 hover:text-cream disabled:pointer-events-none disabled:opacity-30";
 
 /** Danh sách có thêm / xoá / đổi chỗ (bước quy trình, câu hỏi, món trong hộp quà) */
@@ -311,14 +311,6 @@ export function HomeEditor({ initial, noColumn, previewSrc }: { initial: HomeSet
   const [saving, startSaving] = useTransition();
   const dirty = JSON.stringify(home) !== saved;
 
-  // còn thay đổi chưa lưu mà rời trang → hỏi lại
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener("beforeunload", warn);
-    return () => removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
   const hidden = new Set(home.hidden);
   const toggle = (id: HomeSectionId) =>
     setHome((h) => ({ ...h, hidden: hidden.has(id) ? h.hidden.filter((x) => x !== id) : [...h.hidden, id] }));
@@ -428,40 +420,16 @@ export function HomeEditor({ initial, noColumn, previewSrc }: { initial: HomeSet
           })}
         </ol>
 
-        {/* thanh lưu */}
-        <div className="sticky bottom-0 -mx-1 mt-2 flex items-center gap-2 rounded-2xl border border-cream/10 bg-ink-2 p-2.5 shadow-[0_-4px_20px_rgba(0,0,0,.06)]">
-          <span className="mr-auto pl-1 text-sm">
-            {saving ? (
-              <span className="text-muted">Đang lưu…</span>
-            ) : dirty ? (
-              <span className="font-medium text-amber-700">● Có thay đổi chưa lưu</span>
-            ) : status ? (
-              <span className={status.ok ? "text-emerald-700" : "text-red-600"}>{status.message}</span>
-            ) : (
-              <span className="text-muted">Đã lưu</span>
-            )}
-          </span>
-          <button
-            type="button"
-            disabled={!dirty || saving}
-            onClick={() => {
-              setHome(JSON.parse(saved));
-              setStatus(null);
-            }}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-black/5 hover:text-cream disabled:opacity-40"
-          >
-            Hoàn tác
-          </button>
-          <button
-            type="button"
-            disabled={!dirty || saving}
-            onClick={save}
-            className="inline-flex items-center gap-2 rounded-lg bg-cream px-4 py-2 text-sm font-semibold text-ink shadow-sm hover:opacity-90 disabled:opacity-40"
-          >
-            {saving && <Spinner />}
-            Lưu thay đổi
-          </button>
-        </div>
+        <SaveBar
+          saving={saving}
+          dirty={dirty}
+          status={status}
+          onUndo={() => {
+            setHome(JSON.parse(saved));
+            setStatus(null);
+          }}
+          onSave={save}
+        />
         <button
           type="button"
           onClick={() => {
@@ -474,7 +442,14 @@ export function HomeEditor({ initial, noColumn, previewSrc }: { initial: HomeSet
       </div>
 
       {/* ===== Cột phải: xem trước ===== */}
-      <HomePreviewFrame home={home} focus={open} scroll={scroll} src={previewSrc} className="min-h-[70dvh] lg:min-h-0" />
+      <PreviewFrame
+        data={home}
+        focus={open}
+        scroll={scroll}
+        src={previewSrc ?? "/admin/xem-truoc-trang-chu"}
+        title="Xem trước trang chủ"
+        className="min-h-[70dvh] lg:min-h-0"
+      />
     </div>
   );
 }

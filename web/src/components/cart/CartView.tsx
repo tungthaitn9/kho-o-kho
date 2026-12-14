@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useEffect } from "react";
@@ -9,7 +10,10 @@ import { formatVnd, site } from "@/lib/site";
 import { useCart } from "./CartProvider";
 import { Spinner } from "@/components/admin/SubmitButton";
 
-export function CartView() {
+/** Ảnh sản phẩm theo slug (lấy mới từ máy chủ, nên giỏ hàng cũ trong trình duyệt cũng có ảnh) */
+export type CartImages = Record<string, { src: string; cutout: boolean }>;
+
+export function CartView({ images = {} }: { images?: CartImages }) {
   const { items, subtotal, setQty, clear } = useCart();
   const [state, action, pending] = useActionState<OrderState, FormData>(createOrder, null);
   const shipping = subtotal === 0 || subtotal >= site.freeShipFrom ? 0 : site.shippingFee;
@@ -61,9 +65,25 @@ export function CartView() {
                   exit={{ opacity: 0, x: 40, height: 0, marginTop: 0 }}
                   className="flex items-center gap-4 overflow-hidden rounded-[20px] bg-ink-2 p-4"
                 >
-                  <div className="h-20 w-16 shrink-0 rounded-xl p-1" style={{ background: it.accent + "33" }}>
-                    <JarArt name={it.name} accent={it.accent} accentDeep="#1a0f0a" className="h-full w-full" />
-                  </div>
+                  <Link
+                    href={`/san-pham/${it.slug}`}
+                    aria-hidden
+                    tabIndex={-1}
+                    className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl"
+                    style={{ background: it.accent + "33" }}
+                  >
+                    {images[it.slug] ? (
+                      <Image
+                        src={images[it.slug].src}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        className={images[it.slug].cutout ? "object-contain p-1 drop-shadow-[0_6px_8px_rgba(0,0,0,.4)]" : "object-cover"}
+                      />
+                    ) : (
+                      <JarArt name={it.name} accent={it.accent} accentDeep="#1a0f0a" className="h-full w-full p-1" />
+                    )}
+                  </Link>
                   <div className="min-w-0 flex-1">
                     <Link href={`/san-pham/${it.slug}`} className="font-semibold hover:text-accent">{it.name}</Link>
                     <p className="text-sm text-cream/60">{it.label} · {formatVnd(it.price)}</p>

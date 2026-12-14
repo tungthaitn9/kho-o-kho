@@ -1,3 +1,4 @@
+import { DEFAULT_CONTACT, normalizeContact, type ContactSettings } from "./contact";
 import { DEFAULT_HOME, normalizeHome, type HomeSettings } from "./home";
 /**
  * Mẫu hiệu ứng (template) cho banner sản phẩm ở trang chủ.
@@ -157,6 +158,8 @@ export type StageSettings = {
   shelf: ShelfSettings;
   /** nội dung, thứ tự, ẩn/hiện các phần trang chủ */
   home: HomeSettings;
+  /** thông tin liên hệ + nội dung trang Liên hệ */
+  contact: ContactSettings;
 };
 
 /** Kệ trưng bày sản phẩm trên trang chủ (thay chỗ video) */
@@ -271,6 +274,7 @@ export const DEFAULT_SETTINGS: StageSettings = {
   marquee: DEFAULT_MARQUEE,
   shelf: DEFAULT_SHELF,
   home: DEFAULT_HOME,
+  contact: DEFAULT_CONTACT,
 };
 
 export type StageTemplate = { id: string; name: string; config: StageConfig };
@@ -358,6 +362,7 @@ export function normalizeSettings(row: unknown): StageSettings {
     marquee: r.marquee == null ? d.marquee : normalizeMarquee(r.marquee),
     shelf: r.shelf == null ? d.shelf : normalizeShelf(r.shelf),
     home: r.home == null ? d.home : normalizeHome(r.home),
+    contact: r.contact == null ? d.contact : normalizeContact(r.contact),
   };
 }
 

@@ -2,8 +2,6 @@
 
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import type { HomeSectionId, HomeSettings } from "@/lib/home";
-import type { HomePreviewMessage } from "./HomePreviewHost";
 
 const DEVICES = {
   desktop: { w: 1440, h: 900, label: "Máy tính", icon: "▭" },
@@ -11,23 +9,44 @@ const DEVICES = {
 } as const;
 type Device = keyof typeof DEVICES;
 
+/** Tin nhắn admin gửi vào khung xem trước */
+export type PreviewMessage<T> = { type: "admin-preview"; data: T; focus?: string | null; scroll?: number };
+
+/** Trang trong khung xem trước: nhận nội dung đang sửa từ admin; báo sẵn sàng khi vừa mở. */
+export function usePreviewMessage<T>() {
+  const [msg, setMsg] = useState<PreviewMessage<T> | null>(null);
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.data?.type !== "admin-preview") return;
+      setMsg(e.data as PreviewMessage<T>);
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "admin-preview-ready" }, location.origin);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  return msg;
+}
+
 /**
- * Khung xem trước cả trang chủ: nhúng /admin/xem-truoc-trang-chu ở đúng cỡ màn hình thật rồi thu nhỏ cho vừa,
+ * Khung xem trước một trang (trang chủ, Liên hệ…): nhúng trang xem trước ở đúng cỡ màn hình thật rồi thu nhỏ cho vừa,
  * gửi nội dung đang sửa qua postMessage (chờ ngừng gõ một nhịp để trang không dựng lại theo từng phím).
  */
-export function HomePreviewFrame({
-  home,
-  focus,
-  scroll,
+export function PreviewFrame<T>({
+  data,
+  focus = null,
+  scroll = 0,
   className,
-  src = "/admin/xem-truoc-trang-chu",
+  src,
+  title = "Xem trước",
 }: {
-  home: HomeSettings;
-  focus: HomeSectionId | null;
+  data: T;
+  /** phần đang chọn: khung cuộn tới đó */
+  focus?: string | null;
   /** tăng mỗi lần bấm chọn một phần → khung cuộn tới phần đó */
-  scroll: number;
+  scroll?: number;
   className?: string;
-  src?: string;
+  src: string;
+  title?: string;
 }) {
   const iframe = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -35,12 +54,12 @@ export function HomePreviewFrame({
   const [device, setDevice] = useState<Device>("desktop");
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [reloadKey, setReloadKey] = useState(0);
-  const json = JSON.stringify(home);
+  const json = JSON.stringify(data);
   const [sent, setSent] = useState(json);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
-      if (e.source === iframe.current?.contentWindow && e.data?.type === "home-preview-ready") setReady(true);
+      if (e.source === iframe.current?.contentWindow && e.data?.type === "admin-preview-ready") setReady(true);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -61,7 +80,7 @@ export function HomePreviewFrame({
 
   useEffect(() => {
     if (!ready) return;
-    const msg: HomePreviewMessage = { type: "home-preview", home: JSON.parse(sent), focus, scroll };
+    const msg: PreviewMessage<T> = { type: "admin-preview", data: JSON.parse(sent), focus, scroll };
     iframe.current?.contentWindow?.postMessage(msg, location.origin);
   }, [ready, sent, focus, scroll]);
 
@@ -108,7 +127,7 @@ export function HomePreviewFrame({
             key={reloadKey}
             ref={iframe}
             src={src}
-            title="Xem trước trang chủ"
+            title={title}
             className="absolute left-0 top-0 origin-top-left border-0"
             style={{ width: d.w, height: d.h, transform: `scale(${scale})` }}
           />

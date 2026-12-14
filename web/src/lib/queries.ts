@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { seedProducts } from "@/data/products";
+import { DEFAULT_CONTACT, normalizeContact, type ContactSettings } from "@/lib/contact";
 import { supabasePublic } from "@/lib/supabase/server";
 import { DEFAULT_SETTINGS, normalizeConfig, normalizeSettings, type StageData } from "@/lib/stage";
 import type { Product } from "@/lib/types";
@@ -109,4 +110,21 @@ export async function getStage(): Promise<StageData> {
     settings: normalizeSettings(s.data),
     templates: (t.data ?? []).map((r) => ({ id: r.id, name: r.name, config: normalizeConfig(r.config) })),
   };
+}
+
+/** Thông tin liên hệ (chân trang, nút nổi, trang Liên hệ). Cùng tag "products" nên lưu ở admin là cập nhật ngay. */
+export async function getContact(): Promise<ContactSettings> {
+  "use cache";
+  cacheTag("products");
+  cacheLife("hours");
+
+  const sb = supabasePublic();
+  if (!sb) return DEFAULT_CONTACT;
+  // select * để Supabase chưa có cột contact cũng không lỗi
+  const { data, error } = await sb.from("stage_settings").select("*").eq("id", 1).maybeSingle();
+  if (error) {
+    console.error("[supabase] getContact:", error.message);
+    return DEFAULT_CONTACT;
+  }
+  return data?.contact == null ? DEFAULT_CONTACT : normalizeContact(data.contact);
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TextPage } from "@/components/ui/TextPage";
-import { site } from "@/lib/site";
+import { zaloHref } from "@/lib/contact";
+import { getContact } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "Chính sách đổi trả",
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/chinh-sach-doi-tra" },
 };
 
-export default function Page() {
+export default async function Page() {
+  const c = await getContact();
+  const zalo = zaloHref(c);
   return (
     <TextPage title="Chính sách đổi trả">
       <p>Chúng tôi cam kết đổi mới hoặc hoàn tiền trong vòng 7 ngày kể từ khi bạn nhận hàng.</p>
@@ -20,7 +23,15 @@ export default function Page() {
       </ul>
       <h2>Cách thực hiện</h2>
       <p>
-        Chụp ảnh sản phẩm và mã đơn, gửi qua Zalo {site.phone}. Chúng tôi phản hồi trong 24 giờ và gửi hàng mới miễn phí hoặc hoàn tiền qua chuyển khoản.
+        Chụp ảnh sản phẩm và mã đơn, gửi qua{" "}
+        {zalo ? (
+          <a className="text-accent" href={zalo} target="_blank" rel="noopener noreferrer">
+            Zalo {c.zalo && !/^https?:/i.test(c.zalo) ? c.zalo : c.phone}
+          </a>
+        ) : (
+          "Zalo"
+        )}
+        . Chúng tôi phản hồi trong 24 giờ và gửi hàng mới miễn phí hoặc hoàn tiền qua chuyển khoản.
       </p>
     </TextPage>
   );
