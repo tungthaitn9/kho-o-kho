@@ -153,7 +153,59 @@ export type StageSettings = {
   showArrows: boolean;
   eyebrow: string;
   marquee: MarqueeSettings;
+  shelf: ShelfSettings;
 };
+
+/** Kệ trưng bày sản phẩm trên trang chủ (thay chỗ video) */
+export type ShelfSettings = {
+  show: boolean;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  /** slug sản phẩm theo thứ tự trên kệ; rỗng = mọi sản phẩm đang bán */
+  slugs: string[];
+  wood: ShelfWood;
+  /** số món trên một tầng kệ (máy tính) */
+  perRow: number;
+};
+export const SHELF_WOODS = { walnut: "Gỗ óc chó", oak: "Gỗ sồi sáng", ebony: "Gỗ mun đen" } as const;
+export type ShelfWood = keyof typeof SHELF_WOODS;
+export const SHELF_MAX_ITEMS = 24;
+export const DEFAULT_SHELF: ShelfSettings = {
+  show: true,
+  eyebrow: "Kệ nhà Khờ",
+  title: "Chọn một hũ, ngắm cho kỹ",
+  subtitle: "Bấm vào hũ bất kỳ trên kệ để xem cận cảnh, chọn khối lượng và thêm vào giỏ.",
+  slugs: [],
+  wood: "walnut",
+  perRow: 4,
+};
+
+/** Làm sạch cài đặt kệ (từ DB hoặc form) */
+export function normalizeShelf(v: unknown): ShelfSettings {
+  const r = obj(v);
+  const d = DEFAULT_SHELF;
+  const text = (x: unknown, def: string, max: number) => (typeof x === "string" ? x.trim().slice(0, max) : def);
+  const slugs = Array.isArray(r.slugs)
+    ? [...new Set(r.slugs.filter((x): x is string => typeof x === "string" && /^[a-z0-9-]{1,120}$/.test(x)))].slice(0, SHELF_MAX_ITEMS)
+    : d.slugs;
+  return {
+    show: bool(r.show, d.show),
+    eyebrow: text(r.eyebrow, d.eyebrow, 40),
+    title: text(r.title, d.title, 80) || d.title,
+    subtitle: text(r.subtitle, d.subtitle, 200),
+    slugs,
+    wood: pick(r.wood, SHELF_WOODS, d.wood),
+    perRow: Math.round(num(r.perRow, 3, 5, d.perRow)),
+  };
+}
+
+/** Sản phẩm lên kệ theo thứ tự admin chọn; chưa chọn món nào thì lấy tất cả. */
+export function shelfProducts(products: Product[], shelf: ShelfSettings): Product[] {
+  if (!shelf.slugs.length) return products;
+  const by = new Map(products.map((p) => [p.slug, p]));
+  return shelf.slugs.map((s) => by.get(s)).filter((p): p is Product => Boolean(p));
+}
 
 /** Dải chữ chạy dưới banner trang chủ */
 export type MarqueeSettings = {
@@ -214,6 +266,7 @@ export const DEFAULT_SETTINGS: StageSettings = {
   showArrows: true,
   eyebrow: "Khô ăn liền đóng hộp · Sấy than thủ công",
   marquee: DEFAULT_MARQUEE,
+  shelf: DEFAULT_SHELF,
 };
 
 export type StageTemplate = { id: string; name: string; config: StageConfig };
@@ -299,6 +352,7 @@ export function normalizeSettings(row: unknown): StageSettings {
     showArrows: bool(r.show_arrows, d.showArrows),
     eyebrow: typeof r.eyebrow === "string" && r.eyebrow.trim() ? r.eyebrow.trim() : d.eyebrow,
     marquee: r.marquee == null ? d.marquee : normalizeMarquee(r.marquee),
+    shelf: r.shelf == null ? d.shelf : normalizeShelf(r.shelf),
   };
 }
 

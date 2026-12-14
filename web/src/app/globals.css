@@ -462,3 +462,74 @@ body:has([data-admin]) [data-site-chrome] {
   from { background-position: 120% 0; }
   to { background-position: -100% 0; }
 }
+
+/* ===================== Kệ trưng bày (ProductShelf) ===================== */
+.shelf-cabinet {
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.06), transparent 8%, transparent 92%, rgb(0 0 0 / 0.25)),
+    linear-gradient(180deg, var(--frame-hi), var(--frame) 14%, var(--frame) 86%, var(--deep));
+  box-shadow:
+    0 40px 80px -30px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 -2px 0 rgb(0 0 0 / 0.4);
+}
+.shelf-back {
+  background:
+    radial-gradient(70% 40% at 50% 0%, rgb(255 196 120 / 0.14), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 64px),
+    linear-gradient(180deg, #1a100a, #0f0806);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 20px 40px rgb(0 0 0 / 0.55), inset 0 -10px 30px rgb(0 0 0 / 0.5);
+}
+/* dải đèn LED trên trần tủ */
+.shelf-lamp {
+  position: absolute;
+  inset: 0 8% auto;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, #ffd9a0, #fff1d6, #ffd9a0, transparent);
+  box-shadow: 0 0 18px 4px rgb(255 200 130 / 0.45);
+}
+.shelf-grid {
+  --row: 252px;
+  grid-auto-rows: var(--row);
+  /* mỗi hàng: đèn hắt dưới tấm kệ phía trên → khoảng trống → mặt trên tấm gỗ → cạnh trước */
+  background-image: linear-gradient(
+    180deg,
+    rgb(255 190 110 / 0.13) 0,
+    transparent 64px,
+    transparent calc(100% - 26px),
+    var(--top) calc(100% - 26px),
+    var(--hi) calc(100% - 13px),
+    var(--face) calc(100% - 13px),
+    var(--deep) 100%
+  );
+  background-size: 100% var(--row);
+}
+@media (min-width: 768px) {
+  .shelf-grid { --row: 290px; }
+}
+@media (min-width: 1024px) {
+  .shelf-grid { --row: 320px; }
+}
+/* thẻ giá giấy kraft dán ở mép kệ */
+.shelf-tag {
+  display: block;
+  padding: 4px 8px 5px;
+  border-radius: 3px 3px 6px 6px;
+  text-align: center;
+  color: #2a1a10;
+  background: linear-gradient(180deg, #fff6e2, #f1dfbb);
+  box-shadow: 0 6px 10px -4px rgb(0 0 0 / 0.6), inset 0 1px 0 #fff;
+  transform-origin: 50% 0;
+  transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.shelf-cell:hover .shelf-tag {
+  animation: shelf-tag-swing 0.9s ease-out;
+}
+@keyframes shelf-tag-swing {
+  0% { rotate: 0deg; }
+  25% { rotate: 6deg; }
+  50% { rotate: -4deg; }
+  75% { rotate: 2deg; }
+  100% { rotate: 0deg; }
+}

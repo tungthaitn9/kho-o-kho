@@ -10,7 +10,9 @@ import {
   LAYOUTS,
   normalizeConfig,
   normalizeMarquee,
+  normalizeShelf,
   type MarqueeSettings,
+  type ShelfSettings,
   type StageConfig,
   type StageSettings,
 } from "@/lib/stage";
@@ -421,6 +423,24 @@ export async function saveMarquee(input: MarqueeSettings): Promise<ActionResult>
       message: missing
         ? "Supabase chưa có chỗ lưu dải chữ. Chạy file supabase/marquee.sql trong Supabase → SQL Editor rồi lưu lại."
         : `Lỗi lưu dải chữ: ${error.message}`,
+    };
+  }
+  updateTag("products");
+  return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
+}
+
+/** Kệ trưng bày trang chủ: lưu riêng cột shelf. */
+export async function saveShelf(input: ShelfSettings): Promise<ActionResult> {
+  const { sb } = await requireAdmin();
+  const shelf = normalizeShelf(input);
+  const { error } = await sb.from("stage_settings").upsert({ id: 1, shelf, updated_at: new Date().toISOString() });
+  if (error) {
+    const missing = /shelf/i.test(error.message) && /column|schema cache/i.test(error.message);
+    return {
+      ok: false,
+      message: missing
+        ? "Supabase chưa có chỗ lưu kệ. Chạy file supabase/shelf.sql trong Supabase → SQL Editor rồi lưu lại."
+        : `Lỗi lưu kệ: ${error.message}`,
     };
   }
   updateTag("products");

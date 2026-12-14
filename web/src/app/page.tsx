@@ -6,12 +6,13 @@ import { Marquee } from "@/components/sections/Marquee";
 import { ProductGrid } from "@/components/sections/ProductGrid";
 import { Reviews } from "@/components/sections/Reviews";
 import { Story } from "@/components/sections/Story";
+import { ProductShelf } from "@/components/sections/ProductShelf";
 import { VideoShowcase } from "@/components/sections/VideoShowcase";
 import { getHeroVideo } from "@/lib/hero-video";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductStage } from "@/components/stage/ProductStage";
 import { getProducts, getStage } from "@/lib/queries";
-import { resolveConfigs, stageProducts } from "@/lib/stage";
+import { resolveConfigs, shelfProducts, stageProducts } from "@/lib/stage";
 import { site } from "@/lib/site";
 
 const homeFaqs = [
@@ -67,7 +68,11 @@ export default async function Home() {
       <Marquee settings={stage.settings.marquee} />
       <ProductGrid products={products} />
       <Story />
-      <VideoShowcase key={video.mp4} src={video.mp4} poster={video.poster} />
+      {stage.settings.shelf.show ? (
+        <ProductShelf products={shelfProducts(products, stage.settings.shelf)} settings={stage.settings.shelf} />
+      ) : (
+        <VideoShowcase key={video.mp4} src={video.mp4} poster={video.poster} />
+      )}
       <GiftCombo />
       <Reviews products={products} />
       <Faq items={homeFaqs} />

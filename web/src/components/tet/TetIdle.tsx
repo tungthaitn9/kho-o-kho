@@ -60,7 +60,7 @@ export function TetIdle() {
 
     const tick = window.setInterval(() => {
       if (playing || document.hidden || off()) return;
-      if (document.querySelector("dialog[open]")) return poke();
+      if (document.querySelector("dialog[open], [aria-modal='true']")) return poke();
       if (Date.now() - last.current >= wait.current) start();
     }, 1000);
 
