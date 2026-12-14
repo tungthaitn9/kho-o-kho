@@ -142,7 +142,7 @@ function ShelfItem({ product: p, index, hidden, onOpen }: { product: Product; in
           onPointerMove={tilt}
           onPointerLeave={reset}
           aria-label={`Xem cận cảnh ${p.name}`}
-          className="group absolute inset-0 cursor-zoom-in rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          className="group absolute inset-0 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           style={{ perspective: 700 }}
         >
           {/* đèn rọi */}
@@ -341,12 +341,12 @@ function Spotlight({
 
 type Flight = { slug: string; x: number; y: number; s: number };
 
-/** Hũ lớn: bay từ chỗ của nó trên kệ ra giữa; rê chuột để soi kỹ như trang quần áo — phóng to đúng chỗ con trỏ. */
+
+/** Hũ lớn: bay từ chỗ của nó trên kệ ra giữa. */
 function ZoomStage({ product: p }: { product: Product }) {
   const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [from, setFrom] = useState<Flight | null>(null);
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
 
   // đo chỗ hũ trên kệ so với khung lớn (trước khi vẽ, nên không bị nháy)
   useLayoutEffect(() => {
@@ -364,38 +364,26 @@ function ZoomStage({ product: p }: { product: Product }) {
     setFrom(f);
   }, [p.slug, reduce]);
 
-  const move = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
-  };
-
   return (
-    <div
-      ref={box}
-      className="absolute inset-x-[14%] top-[8%] bottom-[10%] z-10 md:cursor-zoom-in"
-      onPointerMove={move}
-      onPointerLeave={() => setZoom(null)}
-    >
+    <div ref={box} className="absolute inset-x-[14%] top-[8%] bottom-[10%] z-10">
       {from?.slug === p.slug && (
-      <motion.div
-        key={p.slug}
-        className="spotlight-jar absolute inset-0"
-        initial={{ x: from.x, y: from.y, scale: from.s }}
-        animate={{ x: 0, y: 0, scale: 1 }}
-        exit={{ x: from.x, y: from.y, scale: from.s, transition: { type: "spring", stiffness: 300, damping: 32 } }}
-        transition={spring}
-      >
         <motion.div
-          className="h-full w-full"
-          animate={{ scale: zoom ? 1.9 : 1 }}
-          transition={{ type: "spring", stiffness: 220, damping: 26 }}
-          style={{ transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%" }}
+          key={p.slug}
+          className="spotlight-jar absolute inset-0"
+          initial={{ x: from.x, y: from.y, scale: from.s }}
+          animate={{ x: 0, y: 0, scale: 1 }}
+          exit={{ x: from.x, y: from.y, scale: from.s, transition: { type: "spring", stiffness: 300, damping: 32 } }}
+          transition={spring}
         >
-          <ProductVisual product={p} priority sizes="(max-width: 768px) 75vw, 460px" className="h-full w-full drop-shadow-[0_30px_30px_rgb(0_0_0/0.5)]" />
+          <ProductVisual
+            product={p}
+            priority
+            sizes="(max-width: 768px) 75vw, 460px"
+            className="h-full w-full drop-shadow-[0_30px_30px_rgb(0_0_0/0.5)]"
+          />
         </motion.div>
-      </motion.div>
       )}
+
     </div>
   );
 }

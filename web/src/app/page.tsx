@@ -3,7 +3,6 @@ import { Faq } from "@/components/sections/Faq";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { GiftCombo } from "@/components/sections/GiftCombo";
 import { Marquee } from "@/components/sections/Marquee";
-import { ProductGrid } from "@/components/sections/ProductGrid";
 import { Reviews } from "@/components/sections/Reviews";
 import { Story } from "@/components/sections/Story";
 import { ProductShelf } from "@/components/sections/ProductShelf";
@@ -66,7 +65,6 @@ export default async function Home() {
         <ProductStage products={onStage} configs={resolveConfigs(onStage, stage)} settings={stage.settings} />
       )}
       <Marquee settings={stage.settings.marquee} />
-      <ProductGrid products={products} />
       <Story />
       {stage.settings.shelf.show ? (
         <ProductShelf products={shelfProducts(products, stage.settings.shelf)} settings={stage.settings.shelf} />
