@@ -22,6 +22,27 @@ import { videoLatestUrl } from "@/lib/hero-video";
 import { slugify } from "@/lib/slug";
 import { requireAdmin, supabaseServer } from "@/lib/supabase/auth";
 
+/**
+ * Lưu xong thì làm mới cache trang bán hàng.
+ * Cache nằm riêng ở từng nơi chạy web: lưu từ admin trên máy local (next dev) chỉ làm mới bản local,
+ * nên khi không chạy trên Vercel thì báo thêm cho web thật (PRODUCTION_URL) làm mới qua /api/revalidate.
+ */
+async function refreshStore() {
+  updateTag("products");
+  const prod = process.env.PRODUCTION_URL;
+  const secret = process.env.REVALIDATE_SECRET;
+  if (process.env.VERCEL || !prod || !secret) return;
+  try {
+    await fetch(`${prod.replace(/\/$/, "")}/api/revalidate`, {
+      method: "POST",
+      headers: { "x-revalidate-secret": secret },
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) {
+    console.error("[revalidate] không báo được web thật:", e instanceof Error ? e.message : e);
+  }
+}
+
 export type FormState = { ok: boolean; message: string } | null;
 
 /* ===== Đăng nhập ===== */
@@ -155,7 +176,7 @@ export async function saveProduct(_prev: FormState, formData: FormData): Promise
     if (e) return { ok: false, message: `Lỗi lưu quy cách "${v.label}": ${e.message}` };
   }
 
-  updateTag("products"); // trang bán hàng cập nhật ngay
+  await refreshStore(); // trang bán hàng cập nhật ngay
   // thêm/xoá quy cách: tải lại trang sửa để các dòng mới có mã thật
   if (removedIds.length || variantIds.some((v) => v.startsWith("new-"))) refresh();
   return { ok: true, message: "Đã lưu. Trang bán hàng đã cập nhật." };
@@ -218,7 +239,7 @@ export async function deleteProduct(formData: FormData) {
         : error.message,
     );
   }
-  updateTag("products");
+  await refreshStore();
   redirect("/admin/san-pham");
 }
 
@@ -228,7 +249,7 @@ export async function togglePublished(formData: FormData) {
   const next = formData.get("next") === "true";
   const { error } = await sb.from("products").update({ is_published: next }).eq("id", id);
   if (error) throw new Error(error.message);
-  updateTag("products");
+  await refreshStore();
 }
 
 /* ===== Đánh giá ===== */
@@ -238,7 +259,7 @@ export async function setReviewApproved(formData: FormData) {
   const approved = formData.get("approved") === "true";
   const { error } = await sb.from("reviews").update({ is_approved: approved }).eq("id", id);
   if (error) throw new Error(error.message);
-  updateTag("products"); // đánh giá hiển thị trên trang sản phẩm
+  await refreshStore(); // đánh giá hiển thị trên trang sản phẩm
 }
 
 export async function deleteReview(formData: FormData) {
@@ -246,7 +267,7 @@ export async function deleteReview(formData: FormData) {
   const id = z.uuid().parse(formData.get("id"));
   const { error } = await sb.from("reviews").delete().eq("id", id);
   if (error) throw new Error(error.message);
-  updateTag("products");
+  await refreshStore();
 }
 
 /* ===== Ảnh sản phẩm ===== */
@@ -270,13 +291,13 @@ export async function setPackshot(productId: string, url: string | null) {
   const { error } = await sb.from("products").update({ packshot_url: url }).eq("id", productId);
   if (error) throw new Error(error.message);
   if (old?.packshot_url && old.packshot_url !== url) await removeFile(sb, old.packshot_url);
-  updateTag("products");
+  await refreshStore();
 }
 
 /** Gọi một lần sau khi tải xong cả lô ảnh (ảnh được ghi thẳng từ trình duyệt, RLS chỉ cho admin). */
 export async function refreshProductPages() {
   await requireAdmin();
-  updateTag("products");
+  await refreshStore();
 }
 
 export async function addProductImage(productId: string, url: string, alt: string) {
@@ -299,7 +320,7 @@ export async function addProductImage(productId: string, url: string, alt: strin
     await removeFile(sb, url);
     throw new Error(error.message);
   }
-  updateTag("products");
+  await refreshStore();
   return data as { id: string; url: string; alt: string; sort_order: number };
 }
 
@@ -309,7 +330,7 @@ export async function updateImageAlt(id: string, alt: string) {
   const clean = z.string().trim().min(3, "Mô tả ảnh quá ngắn").max(200).parse(alt);
   const { error } = await sb.from("product_images").update({ alt: clean }).eq("id", id);
   if (error) throw new Error(error.message);
-  updateTag("products");
+  await refreshStore();
 }
 
 export async function deleteProductImage(id: string) {
@@ -317,7 +338,7 @@ export async function deleteProductImage(id: string) {
   z.uuid().parse(id);
   const { data } = await sb.from("product_images").delete().eq("id", id).select("url").maybeSingle();
   await removeFile(sb, data?.url);
-  updateTag("products");
+  await refreshStore();
 }
 
 export async function reorderProductImages(productId: string, ids: string[]) {
@@ -329,7 +350,7 @@ export async function reorderProductImages(productId: string, ids: string[]) {
   );
   const failed = results.find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
-  updateTag("products");
+  await refreshStore();
 }
 
 /* ===== Mẫu hiệu ứng banner ===== */
@@ -343,12 +364,12 @@ export async function saveTemplate(id: string | null, name: string, config: Stag
   if (id) {
     const { error } = await sb.from("stage_templates").update(row).eq("id", z.uuid().parse(id));
     if (error) return { ok: false, message: `Lỗi lưu mẫu: ${error.message}` };
-    updateTag("products");
+    await refreshStore();
     return { ok: true, message: "Đã lưu mẫu. Trang chủ đã cập nhật.", id };
   }
   const { data, error } = await sb.from("stage_templates").insert(row).select("id").single();
   if (error) return { ok: false, message: `Lỗi tạo mẫu: ${error.message}` };
-  updateTag("products");
+  await refreshStore();
   return { ok: true, message: "Đã tạo mẫu.", id: data.id };
 }
 
@@ -382,7 +403,7 @@ export async function deleteTemplate(formData: FormData) {
   // Sản phẩm đang dùng mẫu này tự quay về mẫu mặc định (khoá ngoại on delete set null)
   const { error } = await sb.from("stage_templates").delete().eq("id", id);
   if (error) throw new Error(error.message);
-  updateTag("products");
+  await refreshStore();
   redirect("/admin/hieu-ung");
 }
 
@@ -405,7 +426,7 @@ export async function saveStageSettings(settings: StageSettings): Promise<Action
   };
   const { error } = await sb.from("stage_settings").upsert(row);
   if (error) return { ok: false, message: `Lỗi lưu cài đặt: ${error.message}` };
-  updateTag("products");
+  await refreshStore();
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
 }
 
@@ -426,7 +447,7 @@ export async function saveMarquee(input: MarqueeSettings): Promise<ActionResult>
         : `Lỗi lưu dải chữ: ${error.message}`,
     };
   }
-  updateTag("products");
+  await refreshStore();
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
 }
 
@@ -444,7 +465,7 @@ export async function saveShelf(input: ShelfSettings): Promise<ActionResult> {
         : `Lỗi lưu kệ: ${error.message}`,
     };
   }
-  updateTag("products");
+  await refreshStore();
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
 }
 
@@ -462,7 +483,7 @@ export async function saveHome(input: HomeSettings): Promise<ActionResult> {
         : `Lỗi lưu trang chủ: ${error.message}`,
     };
   }
-  updateTag("products");
+  await refreshStore();
   return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
 }
 
