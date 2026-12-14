@@ -16,16 +16,51 @@ export const TET_DAY = new Date("2027-02-06T00:00:00+07:00");
  */
 export type Phase = "horse-in" | "rear" | "farewell" | "swap" | "goat" | "leave";
 
+/** Câu chúc trong bao lì xì: mỗi lần mở bốc ngẫu nhiên một câu, không trùng câu lần trước. */
 const WISHES = [
-  "An khang thịnh vượng, vạn sự như ý!",
-  "Năm Mùi vững vàng, tiền vào như nước, lộc tới đầy nhà.",
-  "Chúc bạn một năm sức khoẻ dồi dào, ăn gì cũng thấy ngon!",
-  "Tấn tài tấn lộc, tấn bình an.",
-  "Xuân sang phát tài, công việc hanh thông.",
-  "Gia đình sum vầy, tiếng cười rộn ràng quanh năm.",
-  "Ăn Tết thật no, làm việc thật vui, tiền tiêu không hết.",
-  "Năm mới bình an, hạnh phúc, mọi điều như ý.",
+  // sức khoẻ & bình an
+  "Chúc bạn năm mới thân khoẻ, tâm an, ngủ ngon mỗi tối và thức dậy với nụ cười.",
+  "Một năm bình an từ những điều nhỏ nhất: đi đâu cũng thuận, về nhà luôn ấm.",
+  "Sức khoẻ là lộc lớn nhất. Chúc bạn dồi dào cả năm, để còn đi khắp nơi mình muốn.",
+  "Chúc ba mẹ bạn mạnh khoẻ, sống lâu, để Tết nào cũng được quây quần bên nhau.",
+  // gia đình & yêu thương
+  "Chúc nhà bạn năm nay đông vui, mâm cơm tối nào cũng đủ người, đủ chuyện để kể.",
+  "Chúc bạn có thêm thời gian cho người thương, vì đó là thứ quý nhất không mua được.",
+  "Năm mới, chúc những người bạn yêu luôn ở gần, những người bạn nhớ sớm gặp lại.",
+  "Chúc bạn một mái nhà luôn sáng đèn, có người chờ cơm và có tiếng cười trẻ nhỏ.",
+  "Chúc bạn đang xa nhà sớm có chuyến xe về quê, ôm thật chặt người thân mình.",
+  // công việc & tài lộc
+  "Năm Mùi vững chãi: việc gì bắt tay vào cũng tới nơi tới chốn, tiền vào đều như nước.",
+  "Chúc bạn làm việc mình thích, được trả xứng đáng, và có đồng nghiệp tử tế bên cạnh.",
+  "Chúc việc buôn bán của bạn đông khách, chắc lời, khách cũ quay lại, khách mới tìm tới.",
+  "Chúc bạn năm nay tăng lương, thưởng to, và có đủ tiền cho những chuyến đi mơ ước.",
+  "Tiền bạc đủ đầy để không phải lo, rảnh rang đủ để biết tận hưởng. Chúc bạn có cả hai!",
+  "Chúc kế hoạch còn dang dở năm cũ, năm nay đều thành sự thật.",
+  // học hành & phát triển
+  "Chúc bạn năm mới học được điều hay, gặp được người giỏi và mạnh dạn thử điều mới.",
+  "Chúc các bạn nhỏ trong nhà học giỏi, ngoan ngoãn, lớn nhanh như cây xuân.",
+  "Chúc bạn kiên nhẫn như chú dê leo núi: chậm mà chắc, bước nào cũng vững.",
+  "Năm mới, chúc bạn dám mơ lớn hơn một chút và tin vào bản thân nhiều hơn một chút.",
+  // niềm vui & tâm thế
+  "Chúc bạn một năm ít lo âu, nhiều thảnh thơi, chuyện gì khó cũng có cách gỡ.",
+  "Chúc bạn giữ được lòng tốt, gặp được người tốt, và được đối xử tử tế mỗi ngày.",
+  "Mong năm mới của bạn có nhiều buổi sáng đẹp trời, nhiều cuộc hẹn vui và nhiều bữa ngon.",
+  "Chúc bạn biết ơn những điều đã qua và háo hức với những điều sắp tới.",
+  "Chúc bạn đủ bận để không buồn chán, đủ rảnh để không mệt mỏi.",
+  "Năm cũ có gì chưa vui, để lại hết sau giao thừa. Năm mới, mình bắt đầu lại thật nhẹ nhàng.",
+  // truyền thống
+  "An khang thịnh vượng, vạn sự như ý, mã đáo thành công, dương khai thái bình!",
+  "Tấn tài tấn lộc tấn bình an, gia đình sum họp, phúc lộc đầy nhà.",
+  "Xuân Đinh Mùi phát tài phát lộc, cung chúc tân xuân, vạn sự hanh thông.",
+  // vui vẻ, hợp với nhà Khờ
+  "Chúc bạn Tết này ăn ngon, ngủ kỹ, lì xì dày, và không ai hỏi \"bao giờ cưới\".",
+  "Chúc bạn năm mới mặn mà như khô, đậm đà như sa tế, và ngọt ngào như mứt Tết.",
+  "Chúc bạn năm nay cứ mở hũ là có lộc, mở cửa là có tin vui.",
+  "Chúc đĩa mồi ngày Tết của bạn luôn đầy và câu chuyện bên bàn luôn rôm rả.",
 ];
+
+
+const LAST_WISH = "tet-last-wish";
 
 /** Số giả ngẫu nhiên cố định theo chỉ số (để vẽ hoa mai không đổi giữa các lần render) */
 const rnd = (i: number, salt = 1) => {
@@ -170,7 +205,17 @@ function LuckyEnvelope({ onClose, onNever }: { onClose: () => void; onNever: () 
 
   useEffect(() => {
     const t = setTimeout(() => {
-      setWish(WISHES[Math.floor(Math.random() * WISHES.length)]);
+      // bốc một câu, tránh trùng câu vừa nhận lần trước
+      let last = -1;
+      try {
+        last = Number(localStorage.getItem(LAST_WISH) ?? -1);
+      } catch {}
+      let i = Math.floor(Math.random() * WISHES.length);
+      if (i === last) i = (i + 1 + Math.floor(Math.random() * (WISHES.length - 1))) % WISHES.length;
+      try {
+        localStorage.setItem(LAST_WISH, String(i));
+      } catch {}
+      setWish(WISHES[i]);
       setDays(Math.ceil((TET_DAY.getTime() - Date.now()) / 86_400_000));
       setOpened(true);
     }, 650);
@@ -199,11 +244,11 @@ function LuckyEnvelope({ onClose, onNever }: { onClose: () => void; onNever: () 
         <motion.div
           className="absolute inset-x-4 top-40 z-0 rounded-2xl bg-[#fff8e7] px-5 pb-6 pt-5 text-center text-ink shadow-xl"
           initial={{ y: 0 }}
-          animate={{ y: opened ? -118 : 0 }}
+          animate={{ y: opened ? -152 : 0 }}
           transition={{ type: "spring", stiffness: 160, damping: 18 }}
         >
           <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#c1121f]">Lộc đầu năm</p>
-          <p className="mt-2 font-display text-lg font-extrabold leading-snug">{wish}</p>
+          <p className="mt-2 font-display text-[15px] font-extrabold leading-snug">{wish}</p>
         </motion.div>
 
         {/* bao lì xì */}
@@ -238,7 +283,7 @@ function LuckyEnvelope({ onClose, onNever }: { onClose: () => void; onNever: () 
             </button>
           </div>
           <button type="button" onClick={onNever} className="relative mt-3 text-[11px] text-[#ffe9a8]/60 underline-offset-2 hover:underline">
-            Không hiện hiệu ứng Tết nữa
+            Không tự hiện hiệu ứng nữa
           </button>
         </div>
       </motion.div>

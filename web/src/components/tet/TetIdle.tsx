@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { TetLauncher } from "./TetLauncher";
 import { TET_DAY, TetScene, type Phase } from "./TetScene";
 
 /** Khách để yên bao lâu thì màn Tết bắt đầu */
@@ -11,6 +13,8 @@ const AGAIN_MS = 90_000;
 /** Hết mùa Tết thì thôi (rằm tháng Giêng Đinh Mùi) */
 const SEASON_END = new Date("2027-02-21T00:00:00+07:00");
 const OFF_KEY = "tet-fx-off";
+const noop = () => () => {};
+const inSeason = () => Date.now() < SEASON_END.getTime();
 
 /**
  * Hiệu ứng Tết khi khách để yên trang: ngựa Bính Ngọ phi vào chào năm cũ, pháo hoa, rồi dê Đinh Mùi
@@ -24,11 +28,15 @@ export function TetIdle() {
   const last = useRef(0);
   const wait = useRef(IDLE_MS);
   const kicked = useRef(false);
+  /** khách tự bấm đèn lồng để xem: cuộn trang không làm tắt */
+  const [manual, setManual] = useState(false);
   const playing = phase !== null;
   const admin = pathname.startsWith("/admin");
+  const season = useSyncExternalStore(noop, inSeason, () => false);
 
-  const start = useCallback(() => {
+  const start = useCallback((byHand = false) => {
     setAfterTet(Date.now() >= TET_DAY.getTime());
+    setManual(byHand);
     setPhase("horse-in");
   }, []);
 
@@ -76,6 +84,8 @@ export function TetIdle() {
   useEffect(() => {
     if (!phase || phase === "leave") return;
     const bye = (e: Event) => {
+      if (manual && e.type !== "keydown" && e.type !== "pointerdown") return;
+      if (manual && e instanceof KeyboardEvent && e.key !== "Escape") return;
       if (e.target instanceof Element && e.target.closest("[data-tet-ui]")) return;
       if (document.querySelector('[aria-label="Lì xì đầu năm"]')) return;
       setPhase("leave");
@@ -87,7 +97,7 @@ export function TetIdle() {
       window.clearTimeout(t);
       evs.forEach((e) => window.removeEventListener(e, bye));
     };
-  }, [phase]);
+  }, [phase, manual]);
 
   // đổi trang thì dừng
   useEffect(() => {
@@ -95,7 +105,15 @@ export function TetIdle() {
     setPhase(null);
   }, [pathname]);
 
-  if (admin || !phase) return null;
+  if (admin || !season) return null;
+  if (!phase) {
+    // đèn lồng nhỏ ở góc: bấm là xem ngay, kể cả khi khách đã tắt chế độ tự hiện
+    return (
+      <AnimatePresence>
+        <TetLauncher key="launcher" onOpen={() => start(true)} />
+      </AnimatePresence>
+    );
+  }
   return (
     <TetScene
       phase={phase}

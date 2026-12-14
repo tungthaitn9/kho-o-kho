@@ -533,3 +533,25 @@ body:has([data-admin]) [data-site-chrome] {
   75% { rotate: 2deg; }
   100% { rotate: 0deg; }
 }
+
+/* Đèn lồng nhỏ mở màn Tết (TetLauncher) */
+.tet-launch-glow {
+  background: radial-gradient(circle, rgb(255 120 80 / 0.55), rgb(255 80 40 / 0) 70%);
+  animation: tet-launch-pulse 2.4s ease-in-out infinite;
+}
+@keyframes tet-launch-pulse {
+  0%, 100% { opacity: 0.55; scale: 0.9; }
+  50% { opacity: 1; scale: 1.25; }
+}
+.tet-launch-spark {
+  box-shadow: 0 0 6px 1px #ffd166;
+  animation: tet-launch-twinkle 2.8s ease-in-out infinite;
+}
+@keyframes tet-launch-twinkle {
+  0%, 100% { opacity: 0; scale: 0.3; }
+  40% { opacity: 1; scale: 1; }
+  70% { opacity: 0; scale: 0.4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tet-launch-glow, .tet-launch-spark { animation: none; }
+}
