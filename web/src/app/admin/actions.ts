@@ -16,6 +16,7 @@ import {
   type StageConfig,
   type StageSettings,
 } from "@/lib/stage";
+import { normalizeHome, type HomeSettings } from "@/lib/home";
 import { dispatchVideoRender, githubReady, recentVideoRuns } from "@/lib/github";
 import { videoLatestUrl } from "@/lib/hero-video";
 import { slugify } from "@/lib/slug";
@@ -441,6 +442,24 @@ export async function saveShelf(input: ShelfSettings): Promise<ActionResult> {
       message: missing
         ? "Supabase chưa có chỗ lưu kệ. Chạy file supabase/shelf.sql trong Supabase → SQL Editor rồi lưu lại."
         : `Lỗi lưu kệ: ${error.message}`,
+    };
+  }
+  updateTag("products");
+  return { ok: true, message: "Đã lưu. Trang chủ đã cập nhật." };
+}
+
+/** Nội dung, thứ tự, ẩn/hiện các phần trang chủ: lưu riêng cột home. */
+export async function saveHome(input: HomeSettings): Promise<ActionResult> {
+  const { sb } = await requireAdmin();
+  const home = normalizeHome(input);
+  const { error } = await sb.from("stage_settings").upsert({ id: 1, home, updated_at: new Date().toISOString() });
+  if (error) {
+    const missing = /home/i.test(error.message) && /column|schema cache/i.test(error.message);
+    return {
+      ok: false,
+      message: missing
+        ? "Supabase chưa có chỗ lưu trang chủ. Chạy file supabase/home.sql trong Supabase → SQL Editor rồi lưu lại."
+        : `Lỗi lưu trang chủ: ${error.message}`,
     };
   }
   updateTag("products");

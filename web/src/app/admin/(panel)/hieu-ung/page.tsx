@@ -44,7 +44,9 @@ export default async function StagePage() {
         <h2 className="font-semibold">Dải chữ chạy</h2>
         <p className="text-sm text-muted">Dải chữ nằm ngay dưới banner trang chủ.</p>
       </div>
-      <MarqueeForm initial={settings.marquee} />
+      <div id="dai-chu" className="scroll-mt-24">
+        <MarqueeForm initial={settings.marquee} />
+      </div>
 
       <div className="mt-10 mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>

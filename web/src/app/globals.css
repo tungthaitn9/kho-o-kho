@@ -135,6 +135,24 @@ body {
   }
 }
 
+/* Admin nền sáng: đổi bộ màu gốc → mọi thành phần admin (dùng ink/cream/muted) tự chuyển sang tông sáng.
+   Khung xem trước trang chủ/banner nằm ngoài vùng này nên vẫn giữ đúng màu tối của web. */
+[data-admin-light] {
+  --ink: #f6f5f2;
+  --ink-2: #ffffff;
+  --cream: #1f1b16;
+  --muted: #756d62;
+  --accent: #d6402a;
+  --accent-deep: #5a140a;
+  color-scheme: light;
+  background: var(--ink);
+  color: var(--cream);
+}
+[data-admin-light] ::selection {
+  background: rgb(214 64 42 / 0.2);
+  color: inherit;
+}
+
 /* Trang admin: ẩn header, footer, nút liên hệ của web bán hàng */
 body:has([data-admin]) [data-site-chrome] {
   display: none;

@@ -1,6 +1,6 @@
 import type { Product } from "@/lib/types";
 
-export function Reviews({ products }: { products: Product[] }) {
+export function Reviews({ products, title = "Khách nói gì?" }: { products: Product[]; title?: string }) {
   const items = products.flatMap((p) => p.reviews.map((r) => ({ ...r, product: p.name, accent: p.accent, verified: p.reviewsVerified })));
   if (!items.length) return null;
   const isSample = items.some((i) => !i.verified);
@@ -10,7 +10,7 @@ export function Reviews({ products }: { products: Product[] }) {
     <section className="py-24" aria-labelledby="reviews-title">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <h2 id="reviews-title" className="font-display text-4xl font-extrabold tracking-tight md:text-6xl">
-          Khách nói gì?
+          {title}
         </h2>
         {isSample && (
           <p className="mt-2 text-xs text-cream/40">Đang hiển thị đánh giá mẫu — sẽ thay bằng đánh giá thật từ Supabase.</p>

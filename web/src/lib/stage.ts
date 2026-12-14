@@ -1,3 +1,4 @@
+import { DEFAULT_HOME, normalizeHome, type HomeSettings } from "./home";
 /**
  * Mẫu hiệu ứng (template) cho banner sản phẩm ở trang chủ.
  * Dùng chung cho server (trang chủ), trang admin và khung xem trước — không import gì của server.
@@ -154,6 +155,8 @@ export type StageSettings = {
   eyebrow: string;
   marquee: MarqueeSettings;
   shelf: ShelfSettings;
+  /** nội dung, thứ tự, ẩn/hiện các phần trang chủ */
+  home: HomeSettings;
 };
 
 /** Kệ trưng bày sản phẩm trên trang chủ (thay chỗ video) */
@@ -267,6 +270,7 @@ export const DEFAULT_SETTINGS: StageSettings = {
   eyebrow: "Khô ăn liền đóng hộp · Sấy than thủ công",
   marquee: DEFAULT_MARQUEE,
   shelf: DEFAULT_SHELF,
+  home: DEFAULT_HOME,
 };
 
 export type StageTemplate = { id: string; name: string; config: StageConfig };
@@ -353,6 +357,7 @@ export function normalizeSettings(row: unknown): StageSettings {
     eyebrow: typeof r.eyebrow === "string" && r.eyebrow.trim() ? r.eyebrow.trim() : d.eyebrow,
     marquee: r.marquee == null ? d.marquee : normalizeMarquee(r.marquee),
     shelf: r.shelf == null ? d.shelf : normalizeShelf(r.shelf),
+    home: r.home == null ? d.home : normalizeHome(r.home),
   };
 }
 

@@ -5,35 +5,27 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { JarArt } from "@/components/art/JarArt";
 import { Reveal } from "@/components/ui/Reveal";
-
-const INSIDE = [
-  { name: "Khô bò", accent: "#E0452B", deep: "#5A140A" },
-  { name: "Khô gà", accent: "#8DBB2C", deep: "#1F3307" },
-  { name: "Khô heo", accent: "#C9773A", deep: "#3A1B07" },
-  { name: "Cá cơm", accent: "#F2B705", deep: "#4A3500" },
-];
+import { DEFAULT_HOME, type HomeSettings } from "@/lib/home";
 
 /** Hộp quà: bấm để lật xem bên trong. */
-export function GiftCombo() {
+export function GiftCombo({ content: c = DEFAULT_HOME.gift }: { content?: HomeSettings["gift"] }) {
   const [open, setOpen] = useState(false);
 
   return (
     <section className="mx-auto max-w-7xl px-5 py-24 md:px-8" aria-labelledby="gift-title">
       <div className="grid items-center gap-12 overflow-hidden rounded-[36px] bg-[linear-gradient(135deg,#5b1111,#2a0808)] p-8 md:grid-cols-2 md:p-14">
         <Reveal>
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#E8B64C]">Quà Tết 2027</p>
-          <h2 id="gift-title" className="mt-2 font-display text-4xl font-extrabold tracking-tight md:text-6xl">
-            Hộp quà đặc sản <br /> 4 vị khô
+          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-[#E8B64C]">{c.eyebrow}</p>
+          <h2 id="gift-title" className="mt-2 whitespace-pre-line font-display text-4xl font-extrabold tracking-tight md:text-6xl">
+            {c.title}
           </h2>
-          <p className="mt-5 max-w-md text-cream/75">
-            Hộp cứng phủ nhũ vàng, lót giấy dó, kèm thiệp viết tay. In logo doanh nghiệp cho đơn từ 30 hộp.
-          </p>
+          {c.text && <p className="mt-5 max-w-md whitespace-pre-line text-cream/75">{c.text}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/san-pham/hop-qua-tet-dac-san-kho"
+              href={c.buttonHref}
               className="rounded-full bg-[#E8B64C] px-7 py-3.5 font-semibold text-ink transition-transform hover:scale-105"
             >
-              Xem hộp quà
+              {c.buttonLabel}
             </Link>
             <button
               type="button"
@@ -41,7 +33,7 @@ export function GiftCombo() {
               className="rounded-full border border-cream/30 px-7 py-3.5 font-semibold hover:bg-cream/10"
               aria-pressed={open}
             >
-              {open ? "Đóng hộp" : "Mở hộp xem bên trong"}
+              {open ? c.closeLabel : c.openLabel}
             </button>
           </div>
         </Reveal>
@@ -53,12 +45,12 @@ export function GiftCombo() {
             transition={{ type: "spring", stiffness: 60, damping: 14 }}
           >
             <div className="absolute inset-0 [backface-visibility:hidden]">
-              <JarArt name="Hộp quà Tết" accent="#E8B64C" accentDeep="#4A0E0E" shape="box" className="h-full w-full" />
+              <JarArt name={c.boxName} accent="#E8B64C" accentDeep="#4A0E0E" shape="box" className="h-full w-full" />
             </div>
             <div className="absolute inset-0 grid grid-cols-2 gap-3 rounded-[18px] bg-[#F4EBDD] p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-              {INSIDE.map((it, i) => (
+              {c.items.map((it, i) => (
                 <motion.div
-                  key={it.name}
+                  key={i}
                   initial={false}
                   animate={open ? { y: 0, opacity: 1 } : { y: 30, opacity: 0 }}
                   transition={{ delay: open ? 0.35 + i * 0.08 : 0 }}
