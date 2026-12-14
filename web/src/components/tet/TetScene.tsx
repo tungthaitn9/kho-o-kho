@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Goat, type GoatPose } from "./Goat";
 import { Horse, type HorsePose } from "./Horse";
 
@@ -82,27 +82,62 @@ function Blossom({ size, color }: { size: number; color: string }) {
   );
 }
 
+/**
+ * Hoa mai/đào rơi. Chạy bằng Web Animations API với giá trị cụ thể (không dùng biến CSS)
+ * để trình duyệt giao hẳn cho GPU — không phải tính lại style mỗi khung hình.
+ */
 function Petals() {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const anims: Animation[] = [];
+    const few = matchMedia("(max-width: 767px)").matches; // điện thoại: ít hoa hơn cho nhẹ máy
+    el.querySelectorAll<HTMLElement>("[data-petal]").forEach((p) => {
+      const i = Number(p.dataset.petal);
+      if (few && i % 2) {
+        p.style.display = "none";
+        return;
+      }
+      const dur = (8 + rnd(i, 7) * 6) * 1000;
+      const drift = Math.round((rnd(i, 9) - 0.3) * 160);
+      const spin = Math.round((rnd(i, 11) > 0.5 ? 1 : -1) * (300 + rnd(i, 13) * 400));
+      const delay = -rnd(i, 3) * 10_000;
+      anims.push(
+        p.animate(
+          [{ transform: "translate3d(0, -12vh, 0) rotate(0deg)" }, { transform: `translate3d(${drift}px, 112vh, 0) rotate(${spin}deg)` }],
+          { duration: dur, delay, iterations: Infinity, easing: "linear" },
+        ),
+      );
+      const sway = p.firstElementChild;
+      if (sway)
+        anims.push(
+          sway.animate([{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(28px, 0, 0)" }], {
+            duration: dur / 6,
+            delay,
+            iterations: Infinity,
+            direction: "alternate",
+            easing: "ease-in-out",
+          }),
+        );
+    });
+    return () => anims.forEach((x) => x.cancel());
+  }, []);
+
   return (
-    <div aria-hidden className="absolute inset-0 overflow-hidden">
+    <div ref={box} aria-hidden className="absolute inset-0 overflow-hidden">
       {Array.from({ length: 18 }, (_, i) => {
         const peach = i % 4 === 0; // xen vài bông đào hồng giữa hoa mai vàng
         return (
           <span
             key={i}
-            className="tet-petal absolute top-0"
-            style={
-              {
-                left: `${rnd(i) * 100}%`,
-                animationDelay: `${-rnd(i, 3) * 10}s`,
-                opacity: 0.75 + rnd(i, 5) * 0.25,
-                "--tet-dur": `${8 + rnd(i, 7) * 6}s`,
-                "--tet-drift": `${(rnd(i, 9) - 0.3) * 160}px`,
-                "--tet-spin": `${(rnd(i, 11) > 0.5 ? 1 : -1) * (300 + rnd(i, 13) * 400)}deg`,
-              } as React.CSSProperties
-            }
+            data-petal={i}
+            className="absolute top-0 will-change-transform"
+            style={{ left: `${rnd(i) * 100}%`, opacity: 0.75 + rnd(i, 5) * 0.25, transform: "translate3d(0, -12vh, 0)" }}
           >
-            <Blossom size={12 + Math.round(rnd(i, 17) * 14)} color={peach ? "#ffb3c1" : "#ffd23f"} />
+            <span className="block">
+              <Blossom size={12 + Math.round(rnd(i, 17) * 14)} color={peach ? "#ffb3c1" : "#ffd23f"} />
+            </span>
           </span>
         );
       })}
@@ -139,42 +174,56 @@ function Lantern({ side, delay }: { side: "left" | "right"; delay: number }) {
   );
 }
 
-/** Một chùm pháo hoa nổ tại (x%, y%) */
+/** Một chùm pháo hoa nổ tại (x%, y%) — toàn bộ bằng CSS keyframes (chỉ transform/opacity, chạy trên GPU) */
 function Burst({ x, y, delay, hue }: { x: number; y: number; delay: number; hue: string[] }) {
   const n = 18;
+  const box = useRef<HTMLDivElement>(null);
+  // hạt pháo: Web Animations API với toạ độ cụ thể để chạy trên GPU
+  useEffect(() => {
+    const anims: Animation[] = [];
+    const few = matchMedia("(max-width: 767px)").matches;
+    box.current?.querySelectorAll<HTMLElement>("[data-spark]").forEach((el) => {
+      const i = Number(el.dataset.spark);
+      if (few && i % 3 === 2) {
+        el.style.display = "none";
+        return;
+      }
+      const a = (i / n) * Math.PI * 2;
+      const r = 70 + (i % 3) * 22;
+      const [x1, y1] = [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)];
+      const [x2, y2] = [Math.round(Math.cos(a) * r * 1.1), Math.round(Math.sin(a) * r + 46)];
+      anims.push(
+        el.animate(
+          [
+            { transform: "translate3d(0, 0, 0) scale(0.6)", opacity: 0 },
+            { transform: `translate3d(${x1}px, ${y1}px, 0) scale(1)`, opacity: 1, offset: 0.45 },
+            { transform: `translate3d(${x2}px, ${y2}px, 0) scale(0.2)`, opacity: 0 },
+          ],
+          { duration: 1500, delay: (delay + 0.68) * 1000, easing: "cubic-bezier(0.15, 0.7, 0.4, 1)", fill: "both" },
+        ),
+      );
+    });
+    return () => anims.forEach((x) => x.cancel());
+  }, [delay]);
   return (
-    <div aria-hidden className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
+    <div ref={box} aria-hidden className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
       {/* vệt pháo bay lên */}
-      <motion.span
-        className="absolute -left-0.5 size-1 rounded-full bg-[#ffe9a8] shadow-[0_0_8px_#ffd166]"
-        initial={{ y: 260, opacity: 0 }}
-        animate={{ y: [260, 0], opacity: [0, 1, 0] }}
-        transition={{ duration: 0.7, delay, ease: "easeOut" }}
+      <span
+        className="tet-rocket absolute -left-0.5 size-1 rounded-full bg-[#ffe9a8] shadow-[0_0_8px_#ffd166]"
+        style={{ animationDelay: `${delay}s` }}
       />
-      <motion.span
-        className="absolute -left-10 -top-10 size-20 rounded-full"
-        style={{ background: `radial-gradient(circle, ${hue[0]}cc, transparent 65%)` }}
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: [0, 1.8], opacity: [0, 0.9, 0] }}
-        transition={{ duration: 0.8, delay: delay + 0.65 }}
+      <span
+        className="tet-flash absolute -left-10 -top-10 size-20 rounded-full"
+        style={{ background: `radial-gradient(circle, ${hue[0]}cc, transparent 65%)`, animationDelay: `${delay + 0.65}s` }}
       />
       {Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * Math.PI * 2;
-        const r = 70 + (i % 3) * 22;
         const c = hue[i % hue.length];
         return (
-          <motion.span
+          <span
             key={i}
-            className="absolute -left-1 -top-1 size-2 rounded-full"
+            data-spark={i}
+            className="absolute -left-1 -top-1 size-2 rounded-full opacity-0"
             style={{ background: c, boxShadow: `0 0 10px ${c}` }}
-            initial={{ x: 0, y: 0, opacity: 0, scale: 0.6 }}
-            animate={{
-              x: [0, Math.cos(a) * r, Math.cos(a) * r * 1.1],
-              y: [0, Math.sin(a) * r, Math.sin(a) * r + 46],
-              opacity: [0, 1, 0],
-              scale: [0.6, 1, 0.2],
-            }}
-            transition={{ duration: 1.5, delay: delay + 0.68, ease: [0.15, 0.7, 0.4, 1], times: [0, 0.45, 1] }}
           />
         );
       })}
@@ -225,7 +274,7 @@ function LuckyEnvelope({ onClose, onNever }: { onClose: () => void; onNever: () 
   return (
     <motion.div
       data-tet-ui
-      className="pointer-events-auto fixed inset-0 z-[80] grid place-items-center bg-black/55 p-5 backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-[80] grid place-items-center bg-black/70 p-5"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -312,6 +361,15 @@ export function TetScene({
   const [envelope, setEnvelope] = useState(false);
 
   // lịch các cảnh
+  // báo cho trang bên dưới tạm dừng chuyển động (banner, dải chữ…) trong lúc diễn
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.tetPlaying = "1";
+    return () => {
+      delete root.dataset.tetPlaying;
+    };
+  }, []);
+
   useEffect(() => {
     const next: Partial<Record<Phase, [Phase, number]>> = {
       "horse-in": ["rear", 2600],

@@ -9,7 +9,7 @@ import {
   useSpring,
   type MotionStyle,
 } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProductVisual } from "@/components/art/ProductVisual";
 import { useCart } from "@/components/cart/CartProvider";
 import { flyToCart } from "@/components/cart/CartFx";
@@ -98,7 +98,6 @@ export function ProductShelf({ products, settings }: { products: Product[]; sett
               key="spotlight"
               product={current}
               products={products}
-              index={index}
               onClose={close}
               onStep={step}
               onPick={(slug) => setOpen(slug)}
@@ -187,19 +186,26 @@ function ShelfItem({ product: p, index, hidden, onOpen }: { product: Product; in
 function Spotlight({
   product: p,
   products,
-  index,
   onClose,
   onStep,
   onPick,
 }: {
   product: Product;
   products: Product[];
-  index: number;
   onClose: () => void;
   onStep: (d: number) => void;
   onPick: (slug: string) => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  // phần chữ vẽ ở mức ưu tiên thấp: hũ bay trước, chữ theo sau, không chặn khung hình
+  const info = useDeferredValue(p);
+  const infoIndex = products.findIndex((x) => x.slug === info.slug);
+  // dải "Cùng kệ" vẽ sau một nhịp: khung hình đầu chỉ lo cho hũ bay ra, không bị khựng
+  const [rest, setRest] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setRest(true)));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -228,7 +234,7 @@ function Spotlight({
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center md:items-center md:p-6" role="dialog" aria-modal="true" aria-label={p.name}>
       <motion.div
-        className="absolute inset-0 bg-black/70 backdrop-blur-md"
+        className="absolute inset-0 bg-black/80"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -308,9 +314,9 @@ function Spotlight({
           >
             ✕
           </button>
-          <Details key={p.slug} product={p} position={`${index + 1} / ${products.length}`} />
+          {rest && <Details key={info.slug} product={info} position={`${infoIndex + 1} / ${products.length}`} />}
 
-          {many && (
+          {many && rest && (
             <div className="mt-6 border-t border-cream/10 pt-4">
               <p className="mb-2 text-xs text-muted">Cùng kệ <span className="md:hidden">· vuốt ảnh để đổi món</span></p>
               <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">

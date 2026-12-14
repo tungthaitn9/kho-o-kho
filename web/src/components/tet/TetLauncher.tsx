@@ -35,7 +35,7 @@ export function TetLauncher({ onOpen }: { onOpen: () => void }) {
 
   return (
     <motion.div
-      className="fixed bottom-24 left-3 z-40 md:bottom-28 md:left-5"
+      className="fixed top-[76px] left-2 z-40 md:top-auto md:bottom-28 md:left-5"
       initial={{ y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: -30, opacity: 0, transition: { duration: 0.25 } }}
@@ -60,7 +60,7 @@ export function TetLauncher({ onOpen }: { onOpen: () => void }) {
           />
         ))}
         <span className="tet-lantern relative block transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
-          <svg viewBox="0 0 80 150" className="h-[84px] w-auto drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)] md:h-[96px]" aria-hidden>
+          <svg viewBox="0 0 80 150" className="h-[64px] w-auto drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)] md:h-[96px]" aria-hidden>
             <line x1="40" y1="0" x2="40" y2="26" stroke="#ffd166" strokeWidth="3" />
             <rect x="27" y="22" width="26" height="11" rx="2" fill="#ffd166" />
             <ellipse cx="40" cy="70" rx="35" ry="39" fill="#d62828" />

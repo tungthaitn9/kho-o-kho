@@ -416,19 +416,24 @@ body:has([data-admin]) [data-site-chrome] {
   90% { transform: rotate(3deg); }
 }
 
-/* --- Hoa mai rơi --- */
-@keyframes tet-fall {
-  from { transform: translate3d(0, -12vh, 0) rotate(0deg); }
-  to { transform: translate3d(var(--tet-drift, 40px), 112vh, 0) rotate(var(--tet-spin, 540deg)); }
+/* pháo hoa */
+.tet-rocket {
+  opacity: 0;
+  animation: tet-rocket 0.7s ease-out both;
 }
-@keyframes tet-sway {
-  0%, 100% { margin-left: 0; }
-  50% { margin-left: 28px; }
+@keyframes tet-rocket {
+  0% { transform: translate3d(0, 260px, 0); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translate3d(0, 0, 0); opacity: 0; }
 }
-.tet-petal {
-  animation:
-    tet-fall var(--tet-dur, 9s) linear infinite,
-    tet-sway calc(var(--tet-dur, 9s) / 3) ease-in-out infinite;
+.tet-flash {
+  opacity: 0;
+  animation: tet-flash 0.8s ease-out both;
+}
+@keyframes tet-flash {
+  0% { transform: scale(0); opacity: 0; }
+  50% { opacity: 0.9; }
+  100% { transform: scale(1.8); opacity: 0; }
 }
 
 /* --- Đèn lồng đung đưa --- */
@@ -454,13 +459,9 @@ body:has([data-admin]) [data-site-chrome] {
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
+  background-position: 40% 0;
   color: transparent;
-  animation: tet-shimmer 2.4s linear infinite;
   filter: drop-shadow(0 3px 0 #8a1c12) drop-shadow(0 8px 24px rgb(214 40 40 / 0.55));
-}
-@keyframes tet-shimmer {
-  from { background-position: 120% 0; }
-  to { background-position: -100% 0; }
 }
 
 /* ===================== Kệ trưng bày (ProductShelf) ===================== */
@@ -554,4 +555,11 @@ body:has([data-admin]) [data-site-chrome] {
 }
 @media (prefers-reduced-motion: reduce) {
   .tet-launch-glow, .tet-launch-spark { animation: none; }
+}
+
+/* Màn Tết đang diễn: dừng mọi chuyển động CSS của trang bên dưới cho nhẹ máy */
+html[data-tet-playing] main *,
+html[data-tet-playing] main *::before,
+html[data-tet-playing] main *::after {
+  animation-play-state: paused !important;
 }

@@ -10,7 +10,6 @@ import {
   useReducedMotion,
   useSpring,
   useTransform,
-  type MotionValue,
   type PanInfo,
   type Variants,
 } from "motion/react";
@@ -31,7 +30,7 @@ import {
   type StageConfig,
   type StageSettings,
 } from "@/lib/stage";
-import { applyQuality, createFrameGuard, qualityStore } from "@/lib/stage-quality";
+import { applyQuality, qualityStore } from "@/lib/stage-quality";
 import type { Product } from "@/lib/types";
 import { Particles } from "./Particles";
 
@@ -144,51 +143,99 @@ function SideJar({ product, side, onClick }: { product: Product; side: -1 | 1; o
 /** Số chỗ tối thiểu trên vòng: ít sản phẩm thì lặp lại cho vòng đầy, nhìn thấy nhiều hũ phía sau */
 const ORBIT_MIN_SLOTS = 12;
 
+const NARROW_Q = "(max-width: 767px)";
+const subscribeNarrow = (cb: () => void) => {
+  const m = matchMedia(NARROW_Q);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+type OrbitLook = { falloff: number; fade: number; spread: number };
+/** desktop / điện thoại: độ thu nhỏ, độ mờ theo chiều sâu và độ dạt ra hai bên của hũ cạnh */
+const LOOK_WIDE: OrbitLook = { falloff: 14, fade: 5, spread: 0.8 };
+const LOOK_NARROW: OrbitLook = { falloff: 20, fade: 6, spread: 0.55 };
+
+/**
+ * Vị trí một hũ trên vòng (nhìn từ trên xuống): càng xa càng nhỏ, càng mờ và nằm càng cao.
+ * Làm tròn để máy chủ và trình duyệt ra cùng một chuỗi style (tránh lệch khi hydrate).
+ */
+/**
+ * Cỡ lớn nhất một hũ đạt tới (hũ đang xem). Hũ được dựng sẵn ở đúng cỡ này rồi chỉ THU NHỎ (scale ≤ 1):
+ * ảnh luôn được vẽ ở độ nét đầy đủ một lần, không bao giờ phải phóng to quá cỡ gốc → không phải vẽ lại
+ * ảnh giữa lúc xoay (nguyên nhân hũ chính bị mờ rồi "bật" nét, trông như khựng).
+ */
+const ORBIT_MAX_SCALE = 1.28;
+
+function orbitPose(slot: number, step: number, angle: number, look: OrbitLook) {
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  const t = ((slot * step - angle) * Math.PI) / 180;
+  const sin = r(Math.sin(t)) + 0;
+  const depth = r((Math.cos(t) + 1) / 2) + 0;
+  // hũ cạnh bên nhỏ hẳn, hũ xa nhất rất nhỏ; hũ chính được phóng thêm để nổi bật
+  const scale = ((1 / (1 + (1 - depth) * look.falloff)) * (1 + 0.28 * depth ** 14)) / ORBIT_MAX_SCALE;
+  const y = -(1 - depth) * 0.5;
+  const x = Math.sign(sin) * Math.abs(sin) ** look.spread;
+  return {
+    sin,
+    x,
+    y,
+    scale,
+    transform: `translateX(calc(var(--r) * ${x.toFixed(4)})) translateY(calc(var(--r) * ${y.toFixed(4)})) scale(${scale.toFixed(4)})`,
+    opacity: String(Math.round((0.15 + 0.85 * depth ** look.fade) * 100) / 100),
+    zIndex: String(Math.round(depth * 100)),
+    // mấy hũ sát lưng vòng chỉ là chấm mờ: ẩn hẳn cho trình duyệt đỡ vẽ
+    visibility: depth < 0.1 ? "hidden" : "visible",
+  };
+}
+
 const OrbitItem = memo(function OrbitItem({
   product,
-  i,
-  step,
-  angle,
+  slot,
   priority,
+  initial,
+  setRef,
   onPick,
 }: {
   product: Product;
-  i: number;
-  step: number;
-  angle: MotionValue<number>;
+  slot: number;
   priority: boolean;
-  onPick: (slot: number, side: -1 | 1) => void;
+  /** style lúc dựng trang; sau đó vòng tự điều khiển (Web Animations) */
+  initial: { outer: React.CSSProperties; inner: React.CSSProperties };
+  setRef: (slot: number, outer: HTMLElement | null, inner: HTMLElement | null) => void;
+  onPick: (slot: number) => void;
 }) {
-  // Vòng tròn nhìn từ trên xuống: hũ càng xa càng nhỏ, càng mờ và nằm càng cao (như phối cảnh thật).
-  const pos = () => {
-    // làm tròn để máy chủ và trình duyệt ra cùng một chuỗi style (tránh lệch khi hydrate)
-    const r = (v: number) => Math.round(v * 1000) / 1000;
-    const t = ((i * step - angle.get()) * Math.PI) / 180;
-    return { sin: r(Math.sin(t)) + 0, depth: r((Math.cos(t) + 1) / 2) + 0 };
-  };
-  const transform = useTransform(() => {
-    const { sin, depth } = pos();
-    // phối cảnh mạnh: hũ cạnh bên ~60%, hũ xa nhất ~15%; hũ chính được phóng thêm để nổi bật
-    const scale = (1 / (1 + (1 - depth) * 5.5)) * (1 + 0.28 * depth ** 14);
-    const y = -(1 - depth) * 0.5;
-    return `translate(-50%, -50%) translateX(calc(var(--r) * ${sin.toFixed(4)})) translateY(calc(var(--r) * ${y.toFixed(4)})) scale(${scale.toFixed(4)})`;
-  });
-  const opacity = useTransform(() => Math.round((0.15 + 0.85 * pos().depth ** 2.5) * 1000) / 1000);
-  const zIndex = useTransform(() => Math.round(pos().depth * 100));
+  const outer = useRef<HTMLSpanElement>(null);
+  const inner = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setRef(slot, outer.current, inner.current);
+    return () => setRef(slot, null, null);
+  }, [slot, setRef]);
+  // lớp ngoài: đặt tâm + thứ tự trước/sau; lớp trong: vị trí, cỡ, độ mờ (chạy trên GPU)
   return (
-    <motion.button
-      type="button"
-      onClick={() => onPick(i, pos().sin < 0 ? -1 : 1)}
-      aria-label={`Xem ${product.name}`}
-      tabIndex={-1}
-      className="absolute left-1/2 top-[52%] aspect-[3/4] h-[74%] max-w-[46vw] will-change-transform md:top-[56%] md:h-[78%]"
-      style={{ transform, opacity, zIndex }}
+    <span
+      ref={outer}
+      className="absolute left-1/2 top-[52%] aspect-[3/4] h-[74%] max-w-[46vw] -translate-x-1/2 -translate-y-1/2 md:top-[56%] md:h-[78%]"
+      style={initial.outer}
     >
-      <div aria-hidden className="absolute inset-x-[8%] bottom-[-5%] h-[14%] bg-[radial-gradient(closest-side,rgba(0,0,0,.5),transparent)]" />
-      <ProductVisual product={product} priority={priority} />
-    </motion.button>
+      <button
+        ref={inner}
+        type="button"
+        onClick={() => onPick(slot)}
+        aria-label={`Xem ${product.name}`}
+        tabIndex={-1}
+        className="absolute -inset-[14%] block will-change-transform"
+        style={initial.inner}
+      >
+        <div aria-hidden className="absolute inset-x-[8%] bottom-[-5%] h-[14%] bg-[radial-gradient(closest-side,rgba(0,0,0,.5),transparent)]" />
+        <ProductVisual product={product} priority={priority} />
+      </button>
+    </span>
   );
 });
+
+/** thời gian xoay 1 lượt và đường cong chậm dần (giống lò xo cũ nhưng tính sẵn được) */
+const SPIN_MS = 900;
+const spinEase = (p: number) => 1 - (1 - p) ** 3;
 
 function OrbitRing({
   products,
@@ -206,18 +253,118 @@ function OrbitRing({
   onDragEnd: (e: unknown, info: PanInfo) => void;
 }) {
   const n = products.length;
+  // điện thoại: phối cảnh sâu hơn để hũ phía sau nhỏ và mờ hẳn, hũ đang xem nổi bật
+  const narrow = useSyncExternalStore(subscribeNarrow, () => matchMedia(NARROW_Q).matches, () => false);
   // Lặp danh sách cho đủ chỗ; hũ ở chỗ j là products[j % n], nên mỗi lần chuyển 1 sản phẩm = quay 1 chỗ
   const slots = n * Math.max(1, Math.ceil(ORBIT_MIN_SLOTS / n));
   const step = 360 / slots;
-  const target = useMotionValue(index * step);
-  const angle = useSpring(target, { stiffness: 50, damping: 15, mass: 1 });
   const last = useRef(index);
-  // hàm bấm ổn định (không đổi mỗi lần render) để 12 hũ không phải vẽ lại khi chuyển cảnh
+  // hàm bấm ổn định (không đổi mỗi lần render) để các hũ không phải vẽ lại khi chuyển cảnh
   const pickRef = useRef(onPick);
   useEffect(() => {
     pickRef.current = onPick;
   });
-  const pick = useCallback((slot: number, side: -1 | 1) => pickRef.current(slot % n, side), [n]);
+  const look = narrow ? LOOK_NARROW : LOOK_WIDE;
+
+  /*
+   * Xoay vòng bằng Web Animations: mỗi lượt đổi món tính sẵn toàn bộ đường đi của từng hũ (vị trí, cỡ, độ mờ)
+   * rồi giao cho GPU chạy. Hũ chính phóng to / hũ cạnh thu nhỏ vẫn mượt kể cả khi JavaScript đang bận
+   * dựng chữ, hạt bay của cảnh mới. Chỉ thứ tự trước/sau (z-index) là do trình duyệt đổi, rất nhẹ.
+   */
+  const outers = useRef<(HTMLElement | null)[]>([]);
+  const inners = useRef<(HTMLElement | null)[]>([]);
+  const setRef = useCallback((slot: number, o: HTMLElement | null, i: HTMLElement | null) => {
+    outers.current[slot] = o;
+    inners.current[slot] = i;
+  }, []);
+  const [initial] = useState(() =>
+    Array.from({ length: slots }, (_, j) => {
+      const q = orbitPose(j, step, index * step, look);
+      return { outer: { zIndex: q.zIndex, visibility: q.visibility }, inner: { transform: q.transform, opacity: q.opacity } } as {
+        outer: React.CSSProperties;
+        inner: React.CSSProperties;
+      };
+    }),
+  );
+  const angleRef = useRef(index * step);
+  const run = useRef<{ from: number; to: number; t0: number } | null>(null);
+  const anims = useRef<Animation[]>([]);
+  const current = useCallback(() => {
+    const r = run.current;
+    if (!r) return angleRef.current;
+    const p = Math.min(1, (performance.now() - r.t0) / SPIN_MS);
+    return r.from + (r.to - r.from) * spinEase(p);
+  }, []);
+  // đặt trạng thái đứng yên (cũng là trạng thái cuối nằm dưới animation)
+  const place = useCallback(
+    (a: number) => {
+      for (let j = 0; j < slots; j++) {
+        const o = outers.current[j];
+        const i = inners.current[j];
+        if (!o || !i) continue;
+        const q = orbitPose(j, step, a, look);
+        o.style.zIndex = q.zIndex;
+        o.style.visibility = q.visibility;
+        i.style.transform = q.transform;
+        i.style.opacity = q.opacity;
+      }
+    },
+    [slots, step, look],
+  );
+  const spin = useCallback(
+    (to: number) => {
+      const from = current();
+      anims.current.forEach((x) => x.cancel());
+      anims.current = [];
+      angleRef.current = to;
+      run.current = null;
+      place(to);
+      if (reduce || Math.abs(to - from) < 0.01) return;
+      run.current = { from, to, t0: performance.now() };
+      // bán kính vòng ra px (giống --r trong CSS) để keyframe chỉ có số cụ thể → chạy được trên GPU
+      const w = window.innerWidth;
+      const R = narrow ? 0.52 * w : Math.min(0.44 * w, 700);
+      const N = 30;
+      for (let j = 0; j < slots; j++) {
+        const o = outers.current[j];
+        const i = inners.current[j];
+        if (!o || !i) continue;
+        const move: Keyframe[] = [];
+        const order: Keyframe[] = [];
+        let seen = false;
+        for (let k = 0; k <= N; k++) {
+          const q = orbitPose(j, step, from + (to - from) * spinEase(k / N), look);
+          move.push({
+            offset: k / N,
+            opacity: q.opacity,
+            transform: `translate3d(${(R * q.x).toFixed(2)}px, ${(R * q.y).toFixed(2)}px, 0) scale(${q.scale.toFixed(4)})`,
+          });
+          order.push({ offset: k / N, zIndex: q.zIndex, visibility: q.visibility });
+          if (q.visibility === "visible") seen = true;
+        }
+        if (!seen) continue; // hũ nằm khuất suốt lượt xoay: khỏi chạy
+        anims.current.push(i.animate(move, { duration: SPIN_MS, easing: "linear" }));
+        anims.current.push(o.animate(order, { duration: SPIN_MS, easing: "linear" }));
+      }
+    },
+    [current, place, reduce, narrow, slots, step, look],
+  );
+  // đổi cỡ màn hình / kiểu điện thoại–máy tính: đặt lại ngay vị trí đúng
+  useEffect(() => {
+    place(angleRef.current);
+    const onResize = () => spin(angleRef.current);
+    addEventListener("resize", onResize);
+    return () => removeEventListener("resize", onResize);
+  }, [place, spin]);
+  useEffect(() => () => anims.current.forEach((x) => x.cancel()), []);
+
+  const pick = useCallback(
+    (slot: number) => {
+      const side = orbitPose(slot, step, current(), look).sin < 0 ? -1 : 1;
+      pickRef.current(slot % n, side);
+    },
+    [n, step, current, look],
+  );
 
   // Xoay theo hướng vừa bấm: → quay tới, ← quay lui
   useEffect(() => {
@@ -226,9 +373,8 @@ function OrbitRing({
     if (from === index) return;
     let delta = (index - from + n) % n;
     if (dir < 0 && delta > 0) delta -= n;
-    target.set(target.get() + delta * step);
-    if (reduce) angle.jump(target.get());
-  }, [index, dir, n, step, target, angle, reduce]);
+    spin(angleRef.current + delta * step);
+  }, [index, dir, n, step, spin]);
 
   return (
     <motion.div
@@ -243,10 +389,10 @@ function OrbitRing({
           <OrbitItem
             key={j}
             product={products[j % n]}
-            i={j}
-            step={step}
-            angle={angle}
+            slot={j}
             priority={j === 0}
+            initial={initial[j]}
+            setRef={setRef}
             onPick={pick}
           />
         ))}
@@ -324,7 +470,8 @@ function lineVariants(cfg: StageConfig["text"]): Variants {
     scale: { opacity: 0, scale: 1.05 },
   }[cfg.effect];
   return {
-    hidden: from,
+    // khai đủ x/y/scale ngay từ đầu để thư viện không phải đọc ngược style từ DOM (gây tính lại bố cục giữa khung)
+    hidden: { x: 0, y: 0, scale: 1, ...from },
     show: (i: number) => ({
       opacity: 1,
       x: 0,
@@ -407,9 +554,9 @@ function Letter({ c, i, effect }: { c: string; i: number; effect: "rise" | "pop"
 
 /** Rời cảnh với hiệu ứng "từng chữ": cả khối chữ đi cùng lúc (một lớp duy nhất) cho nhẹ */
 const LETTERS_EXIT: Variants = {
-  hidden: {},
-  show: {},
-  exit: { transform: "translateY(-30%)", opacity: 0, transition: { duration: 0.35, ease: EASE } },
+  hidden: { y: "0%", opacity: 1 },
+  show: { y: "0%", opacity: 1 },
+  exit: { y: "-30%", opacity: 0, transition: { duration: 0.35, ease: EASE } },
 };
 
 const BigTitle = memo(function BigTitle({ text, cfg, dir }: { text: string; cfg: StageConfig["title"]; dir: number }) {
@@ -567,16 +714,11 @@ export function ProductStage({
 
   // Autoplay bằng requestAnimationFrame: tạm dừng khi hover / tab ẩn / ra khỏi màn hình
   const durationMs = cfg.duration * 1000;
-  const guard = useRef<ReturnType<typeof createFrameGuard>>(null);
-  useEffect(() => {
-    guard.current = createFrameGuard();
-  }, []);
-  useEffect(() => {
-    guard.current?.markScene(performance.now());
-  }, [sceneKey]);
+  // Không còn tự hạ hiệu ứng theo tốc độ khung hình: vòng hũ chạy trên GPU nên vài khung chậm của JavaScript
+  // lúc dựng chữ không làm hình giật, mà trước đây lại khiến chữ nền, hạt bay bị tắt oan.
   useAnimationFrame((_, delta) => {
-    if (inView && !tabHidden) guard.current?.tick(performance.now(), delta);
     if (paused || (settings.pauseOnHover && hoverRef.current) || products.length < 2) return;
+    if (document.documentElement.dataset.tetPlaying) return; // màn Tết đang diễn phía trên
     const val = progress.get() + delta / durationMs;
     if (val >= 1) next();
     else progress.set(val);
@@ -693,10 +835,11 @@ export function ProductStage({
             <motion.div
               key={`ring-${sceneKey}`}
               aria-hidden
-              className={`pointer-events-none absolute -z-10 aspect-square w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full will-change-transform ${L.ring}`}
+              className={`pointer-events-none absolute -z-10 aspect-square w-[224vmin] -translate-x-1/2 -translate-y-1/2 rounded-full will-change-transform ${L.ring}`}
               style={{ background: `radial-gradient(closest-side, ${p.accent} 0%, ${p.accent}88 55%, transparent 100%)` }}
-              initial={{ scale: 0.1, opacity: 0.9 }}
-              animate={{ scale: 3.2, opacity: 0 }}
+              // dựng sẵn ở cỡ cuối (224vmin = 70vmin × 3.2) rồi phóng từ nhỏ lên 1: vẽ một lần, không phải vẽ lại khi lớn dần
+              initial={{ scale: 0.03, opacity: 0.9 }}
+              animate={{ scale: 1, opacity: 0 }}
               exit={{ opacity: 0, transition: { duration: 0 } }}
               transition={{ duration: 1.1, ease: EASE }}
             />

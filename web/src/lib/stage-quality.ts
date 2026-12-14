@@ -1,6 +1,6 @@
 /**
- * Giữ banner luôn mượt (60fps): đo thời gian từng khung hình lúc chuyển cảnh,
- * máy không theo kịp thì tự hạ mức hiệu ứng. Mức được nhớ trong phiên (sessionStorage).
+ * Mức hiệu ứng của banner. Mặc định luôn đầy đủ; chỉ nhẹ đi khi khách bật "tiết kiệm dữ liệu".
+ * (Trước đây có bộ đo FPS tự hạ mức, nhưng nó hay tắt hiệu ứng oan khi máy bận việc khác — đã bỏ.)
  *
  * 0 = đầy đủ · 1 = nhẹ (bỏ khói, hạt trôi, chữ chạy từng ký tự, tối đa 3 hạt)
  * 2 = tối thiểu (thêm: bỏ hạt bay, vòng sáng, nghiêng/lơ lửng hũ)
@@ -8,7 +8,7 @@
 import type { StageConfig } from "./stage";
 
 export type Quality = 0 | 1 | 2;
-const KEY = "stage-quality";
+const KEY = "stage-quality-v2";
 const listeners = new Set<() => void>();
 let current: Quality | null = null;
 
@@ -18,9 +18,9 @@ function initial(): Quality {
     if (saved === "0" || saved === "1" || saved === "2") return Number(saved) as Quality;
   } catch {}
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  // máy ít nhân / ít RAM / bật tiết kiệm dữ liệu → bắt đầu ở mức nhẹ
+  // chỉ bật tiết kiệm dữ liệu mới bắt đầu ở mức nhẹ. Không đoán theo số nhân/RAM: iPhone, nhiều Android
+  // khoẻ vẫn báo số nhỏ → trước đây bị tắt hiệu ứng oan ngay từ đầu.
   if (nav.connection?.saveData) return 1;
-  if ((nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4) return 1;
   return 0;
 }
 
@@ -37,7 +37,7 @@ export const qualityStore = {
   server: (): Quality => 0,
   downgrade() {
     const q = qualityStore.get();
-    if (q >= 2) return;
+    if (q >= 1) return; // tự động chỉ xuống tới mức nhẹ, không bao giờ tắt hẳn hiệu ứng
     current = (q + 1) as Quality;
     try {
       sessionStorage.setItem(KEY, String(current));
@@ -62,53 +62,5 @@ export function applyQuality(cfg: StageConfig, q: Quality): StageConfig {
     bg: { ...lite.bg, ring: false },
     jar: { ...lite.jar, tilt: 0, float: false },
     particles: { ...lite.particles, count: 0 },
-  };
-}
-
-/**
- * Bộ canh FPS: gọi tick(delta) mỗi khung hình, markScene() khi vừa chuyển cảnh.
- * Bỏ qua 2 khung đầu sau khi chuyển (khung dựng cảnh mới), xét 1,2 giây sau đó.
- * Hai lần chuyển cảnh liên tiếp có >8% khung chậm (>25ms = rớt khung ở màn 60Hz) → hạ một mức.
- * (Đo trên Mac thật: mọi bố cục/mẫu ở mức đầy đủ chỉ 1–3% khung chậm, nên máy khoẻ không bị hạ.)
- */
-export function createFrameGuard() {
-  let until = 0;
-  let skip = 0;
-  let frames = 0;
-  let slow = 0;
-  let badStreak = 0;
-  let mounted = false;
-  return {
-    markScene(now: number) {
-      // lần đầu là lúc trang vừa tải (luôn nặng) — không tính
-      if (!mounted) {
-        mounted = true;
-        return;
-      }
-      until = now + 1200;
-      skip = 2;
-      frames = 0;
-      slow = 0;
-    },
-    tick(now: number, delta: number) {
-      if (now > until) {
-        if (frames >= 20) {
-          badStreak = slow / frames > 0.08 ? badStreak + 1 : 0;
-          if (badStreak >= 2) {
-            badStreak = 0;
-            qualityStore.downgrade();
-          }
-          frames = 0;
-        }
-        return;
-      }
-      if (skip > 0) {
-        skip--;
-        return;
-      }
-      if (delta > 250) return; // tab vừa quay lại, không tính
-      frames++;
-      if (delta > 25) slow++;
-    },
   };
 }
