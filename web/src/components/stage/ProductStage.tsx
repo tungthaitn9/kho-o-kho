@@ -624,7 +624,7 @@ const SceneText = memo(function SceneText({
           </motion.p>
         )}
 
-        <motion.div custom={4} variants={lines} className={`mt-4 flex items-end gap-3 md:mt-6 ${row}`}>
+        <motion.div custom={4} variants={lines} className={`mt-4 flex flex-wrap items-end gap-x-3 gap-y-1 md:mt-6 ${row}`}>
           <AnimatedPrice value={v.price} className="font-display text-3xl font-extrabold md:text-4xl" />
           {v.compareAtPrice && (
             <s className="pb-1 text-cream/50">{new Intl.NumberFormat("vi-VN").format(v.compareAtPrice)}₫</s>

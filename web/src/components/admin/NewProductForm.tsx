@@ -1,5 +1,6 @@
 "use client";
 
+import { submitKeepingValues } from "@/lib/form";
 import { useActionState, useState } from "react";
 import { createProduct } from "@/app/admin/actions";
 import { Card, Field, inputCls } from "./ui";
@@ -19,7 +20,7 @@ export function NewProductForm() {
   }
   return (
     <Card className="mb-5 w-full p-5">
-      <form action={action} className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+      <form onSubmit={submitKeepingValues(action)} className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
         <Field label="Tên sản phẩm">
           <input name="name" required autoFocus placeholder="Khô cá lóc" className={inputCls} />
         </Field>

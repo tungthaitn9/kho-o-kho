@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { sendContactMessage, type ContactState } from "@/actions/contact";
+import { focusInvalid, submitKeepingValues } from "@/lib/form";
 
 const field =
   "mt-1.5 w-full rounded-2xl border border-cream/15 bg-ink px-4 outline-none transition-colors focus:border-accent aria-[invalid=true]:border-[#ff7a62]";
@@ -14,6 +15,10 @@ export function ContactForm({ success, preview = false }: { success: string; pre
   useEffect(() => {
     openedAt.current = Date.now();
   }, []);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state && !state.ok) focusInvalid(form.current);
+  }, [state]);
   const err = state && !state.ok ? state : null;
 
   if (state?.ok) {
@@ -27,11 +32,15 @@ export function ContactForm({ success, preview = false }: { success: string; pre
 
   return (
     <form
-      action={(fd) => {
-        fd.set("t", String(openedAt.current));
-        action(fd);
+      ref={form}
+      action={action} // giữ action để gửi được cả khi trang chưa nạp xong JavaScript
+      onSubmit={(e) => {
+        if (preview) return e.preventDefault();
+        submitKeepingValues((fd) => {
+          fd.set("t", String(openedAt.current));
+          action(fd);
+        })(e);
       }}
-      onSubmit={preview ? (e) => e.preventDefault() : undefined}
       className="mt-6 space-y-4"
     >
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />

@@ -461,7 +461,7 @@ function Details({ product: p, position }: { product: Product; position: string 
         </motion.div>
       )}
 
-      <motion.div variants={item} className="mt-4 flex items-end gap-3 md:mt-6">
+      <motion.div variants={item} className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-1 md:mt-6">
         <AnimatedPrice value={v.price} className="font-display text-4xl font-extrabold" />
         {v.compareAtPrice && <s className="pb-1 text-cream/45">{formatVnd(v.compareAtPrice)}</s>}
         <span className="pb-1 text-sm text-cream/60">/ {v.label}</span>

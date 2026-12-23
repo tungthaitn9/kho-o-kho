@@ -24,7 +24,7 @@ export type ContactState =
 export async function sendContactMessage(_prev: ContactState, formData: FormData): Promise<ContactState> {
   const parsed = schema.safeParse({
     name: formData.get("name"),
-    phone: String(formData.get("phone") ?? "").replace(/[\s.]/g, ""),
+    phone: String(formData.get("phone") ?? "").replace(/[\s.()-]/g, ""),
     message: formData.get("message"),
     website: formData.get("website") || undefined,
     t: formData.get("t") || undefined,

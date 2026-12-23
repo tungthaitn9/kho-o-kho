@@ -34,7 +34,7 @@ export function BuyBox({ product }: { product: Product }) {
 
   return (
     <div>
-      <div className="flex items-end gap-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
         <AnimatedPrice value={v.price} className="font-display text-5xl font-extrabold" />
         {v.compareAtPrice && <s className="pb-1.5 text-cream/50">{formatVnd(v.compareAtPrice)}</s>}
         {discount > 0 && (
@@ -122,7 +122,7 @@ export function BuyBox({ product }: { product: Product }) {
           <p className="truncate text-sm font-semibold">{product.name}</p>
           <p className="text-xs text-cream/60">{v.label} · {formatVnd(v.price)}</p>
         </div>
-        <button type="button" onClick={(e) => onAdd(e.currentTarget)} className="h-12 rounded-full bg-accent px-6 font-semibold text-ink">
+        <button type="button" onClick={(e) => onAdd(e.currentTarget)} className="h-12 shrink-0 rounded-full bg-accent px-5 font-semibold text-ink">
           Thêm vào giỏ
         </button>
       </div>

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { isPlaceholderLink, telHref, zaloHref } from "@/lib/contact";
-import { getContact } from "@/lib/queries";
+import { getContact, getProducts } from "@/lib/queries";
 import { site } from "@/lib/site";
 
 export async function Footer() {
-  const c = await getContact();
+  const [c, products] = await Promise.all([getContact(), getProducts()]);
   const tel = telHref(c.phone);
   const zalo = zaloHref(c);
   const socials = [
@@ -53,9 +53,9 @@ export async function Footer() {
         <nav aria-label="Sản phẩm">
           <p className="text-sm font-semibold">Sản phẩm</p>
           <ul className="mt-3 space-y-2 text-sm text-cream/70">
-            <li><Link href="/san-pham/kho-bo-soi-sa-te" className="hover:text-accent">Khô bò sợi sa tế</Link></li>
-            <li><Link href="/san-pham/kho-ga-la-chanh" className="hover:text-accent">Khô gà lá chanh</Link></li>
-            <li><Link href="/san-pham/kho-muc-nuong-xe" className="hover:text-accent">Khô mực nướng xé</Link></li>
+            {products.slice(0, 3).map((p) => (
+              <li key={p.slug}><Link href={`/san-pham/${p.slug}`} className="hover:text-accent">{p.name}</Link></li>
+            ))}
             <li><Link href="/san-pham" className="hover:text-accent">Tất cả sản phẩm</Link></li>
           </ul>
         </nav>

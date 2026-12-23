@@ -3,23 +3,33 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { createOrder, type OrderState } from "@/actions/order";
 import { JarArt } from "@/components/art/JarArt";
+import { focusInvalid, submitKeepingValues } from "@/lib/form";
 import { formatVnd, site } from "@/lib/site";
 import { useCart } from "./CartProvider";
 import { Spinner } from "@/components/admin/SubmitButton";
 
-/** Ảnh sản phẩm theo slug (lấy mới từ máy chủ, nên giỏ hàng cũ trong trình duyệt cũng có ảnh) */
-export type CartImages = Record<string, { src: string; cutout: boolean }>;
+/** Hàng đang bán theo SKU (lấy mới từ máy chủ): giỏ lưu trong trình duyệt có thể đã cũ tên, giá, ảnh */
+export type CartCatalog = Record<
+  string,
+  { slug: string; name: string; label: string; price: number; accent: string; image?: { src: string; cutout: boolean } }
+>;
 
-export function CartView({ images = {} }: { images?: CartImages }) {
-  const { items, subtotal, setQty, clear } = useCart();
+export function CartView({ catalog }: { catalog: CartCatalog }) {
+  const { items: stored, setQty, clear } = useCart();
+  const rows = stored.map((it) => ({ ...it, image: undefined, ...catalog[it.sku], gone: !catalog[it.sku] }));
+  // món đã ngừng bán: vẫn hiện để khách biết, nhưng không tính tiền và không gửi vào đơn
+  const items = rows.filter((it) => !it.gone);
+  const subtotal = items.reduce((s, i) => s + i.qty * i.price, 0);
+  const form = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<OrderState, FormData>(createOrder, null);
   const shipping = subtotal === 0 || subtotal >= site.freeShipFrom ? 0 : site.shippingFee;
 
   useEffect(() => {
     if (state?.ok) clear();
+    else if (state) focusInvalid(form.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
@@ -46,7 +56,7 @@ export function CartView({ images = {} }: { images?: CartImages }) {
     <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
       <section aria-labelledby="cart-title">
         <h1 id="cart-title" className="font-display text-4xl font-extrabold md:text-5xl">Giỏ hàng</h1>
-        {items.length === 0 ? (
+        {rows.length === 0 ? (
           <div className="mt-8 rounded-[24px] border border-dashed border-cream/20 p-10 text-center text-cream/60">
             Giỏ hàng đang trống.{" "}
             <Link href="/san-pham" className="font-semibold text-accent underline-offset-4 hover:underline">
@@ -56,7 +66,7 @@ export function CartView({ images = {} }: { images?: CartImages }) {
         ) : (
           <ul className="mt-8 space-y-3">
             <AnimatePresence initial={false}>
-              {items.map((it) => (
+              {rows.map((it) => (
                 <motion.li
                   key={it.sku}
                   layout
@@ -66,34 +76,55 @@ export function CartView({ images = {} }: { images?: CartImages }) {
                   className="flex items-center gap-4 overflow-hidden rounded-[20px] bg-ink-2 p-4"
                 >
                   <Link
-                    href={`/san-pham/${it.slug}`}
+                    href={it.gone ? "/san-pham" : `/san-pham/${it.slug}`}
                     aria-hidden
                     tabIndex={-1}
                     className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl"
                     style={{ background: it.accent + "33" }}
                   >
-                    {images[it.slug] ? (
+                    {it.image ? (
                       <Image
-                        src={images[it.slug].src}
+                        src={it.image.src}
                         alt=""
                         fill
                         sizes="64px"
-                        className={images[it.slug].cutout ? "object-contain p-1 drop-shadow-[0_6px_8px_rgba(0,0,0,.4)]" : "object-cover"}
+                        className={it.image.cutout ? "object-contain p-1 drop-shadow-[0_6px_8px_rgba(0,0,0,.4)]" : "object-cover"}
                       />
                     ) : (
                       <JarArt name={it.name} accent={it.accent} accentDeep="#1a0f0a" className="h-full w-full p-1" />
                     )}
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <Link href={`/san-pham/${it.slug}`} className="font-semibold hover:text-accent">{it.name}</Link>
-                    <p className="text-sm text-cream/60">{it.label} · {formatVnd(it.price)}</p>
+                    {it.gone ? (
+                      <>
+                        <p className="font-semibold text-cream/50 line-through">{it.name}</p>
+                        <p className="text-sm text-[#ff7a62]">Đã ngừng bán, không tính vào đơn</p>
+                      </>
+                    ) : (
+                      <>
+                        <Link href={`/san-pham/${it.slug}`} className="font-semibold hover:text-accent">{it.name}</Link>
+                        <p className="text-sm text-cream/60">{it.label} · {formatVnd(it.price)}</p>
+                      </>
+                    )}
                   </div>
+                  {it.gone ? (
+                    <button
+                      type="button"
+                      onClick={() => setQty(it.sku, 0)}
+                      className="h-9 shrink-0 rounded-full border border-cream/15 px-4 text-sm hover:border-accent hover:text-accent"
+                    >
+                      Bỏ ra
+                    </button>
+                  ) : (
+                  <>
                   <div className="flex items-center rounded-full border border-cream/15">
                     <button type="button" aria-label="Giảm" onClick={() => setQty(it.sku, it.qty - 1)} className="h-9 w-9">−</button>
                     <span className="w-6 text-center tabular-nums">{it.qty}</span>
                     <button type="button" aria-label="Tăng" onClick={() => setQty(it.sku, Math.min(99, it.qty + 1))} className="h-9 w-9">+</button>
                   </div>
                   <p className="hidden w-24 text-right font-semibold sm:block">{formatVnd(it.price * it.qty)}</p>
+                  </>
+                  )}
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -117,7 +148,7 @@ export function CartView({ images = {} }: { images?: CartImages }) {
 
       <section aria-labelledby="checkout-title" className="rounded-[28px] bg-ink-2 p-6 md:p-8">
         <h2 id="checkout-title" className="font-display text-2xl font-bold">Thông tin giao hàng</h2>
-        <form action={action} className="mt-6 space-y-4">
+        <form ref={form} action={action} onSubmit={submitKeepingValues(action)} className="mt-6 space-y-4">
           <input type="hidden" name="items" value={JSON.stringify(items.map((i) => ({ sku: i.sku, qty: i.qty })))} />
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
           <Field label="Họ và tên" name="name" autoComplete="name" error={err?.fieldErrors?.name?.[0]} />

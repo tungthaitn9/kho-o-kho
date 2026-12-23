@@ -33,7 +33,7 @@ export async function createOrder(_prev: OrderState, formData: FormData): Promis
 
   const parsed = schema.safeParse({
     name: formData.get("name"),
-    phone: String(formData.get("phone") ?? "").replace(/[\s.]/g, ""),
+    phone: String(formData.get("phone") ?? "").replace(/[\s.()-]/g, ""),
     address: formData.get("address"),
     note: formData.get("note") || undefined,
     website: formData.get("website") || undefined,
@@ -53,7 +53,10 @@ export async function createOrder(_prev: OrderState, formData: FormData): Promis
     }
     return [];
   });
-  if (!lines.length) return { ok: false, error: "Sản phẩm không còn tồn tại." };
+  // thiếu món nào thì báo khách, không âm thầm bỏ khỏi đơn
+  if (lines.length < data.items.length) {
+    return { ok: false, error: "Có món trong giỏ vừa ngừng bán. Bạn tải lại trang để xem giỏ mới nhất rồi đặt lại nhé." };
+  }
 
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const shipping = subtotal >= site.freeShipFrom ? 0 : site.shippingFee;
@@ -87,9 +90,11 @@ export async function createOrder(_prev: OrderState, formData: FormData): Promis
     // order_items.variant_id tham chiếu bảng product_variants — tra theo SKU
     const { data: variants } = await sb.from("product_variants").select("id, sku").in("sku", lines.map((l) => l.sku));
     const idBySku = new Map((variants ?? []).map((v) => [v.sku, v.id]));
-    await sb.from("order_items").insert(
+    const { error: itemsError } = await sb.from("order_items").insert(
       lines.map((l) => ({ order_id: order.id, variant_id: idBySku.get(l.sku) ?? null, name: l.name, price: l.price, quantity: l.qty })),
     );
+    // đơn đã lưu: vẫn báo thành công (tin Telegram bên dưới có đủ món), chỉ ghi lại lỗi
+    if (itemsError) console.error(`[order] ${code} lưu món lỗi:`, itemsError.message);
   }
 
   await notifyNewOrder(

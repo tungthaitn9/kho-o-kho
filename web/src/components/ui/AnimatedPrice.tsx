@@ -8,7 +8,7 @@ const fmt = new Intl.NumberFormat("vi-VN");
 /** Giá chạy số khi thay đổi. */
 export function AnimatedPrice({ value, className }: { value: number; className?: string }) {
   const mv = useMotionValue(value);
-  const text = useTransform(mv, (v) => fmt.format(Math.round(v / 1000) * 1000) + "₫");
+  const text = useTransform(mv, (v) => fmt.format(Math.round(v)) + "₫");
   const reduce = useReducedMotion();
 
   useEffect(() => {
