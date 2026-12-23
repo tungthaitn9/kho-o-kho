@@ -6,12 +6,22 @@ import { Suspense, useEffect, useState } from "react";
 import { CART_ARRIVE, CART_FLY } from "@/components/cart/CartFx";
 import { useCart } from "@/components/cart/CartProvider";
 import { site } from "@/lib/site";
+import { MobileMenu } from "./MobileMenu";
 import { NavProgress } from "./NavProgress";
+
+const NAV = [
+  { href: "/san-pham", label: "Sản phẩm" },
+  { href: "/#quy-trinh", label: "Quy trình" },
+  { href: "/san-pham/hop-qua-tet-dac-san-kho", label: "Quà Tết" },
+  { href: "/lien-he", label: "Liên hệ" },
+];
+const MOBILE_NAV = [{ href: "/", label: "Trang chủ" }, ...NAV];
 
 export function Header() {
   const { count } = useCart();
   const controls = useAnimationControls();
   const [scrolled, setScrolled] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -52,16 +62,16 @@ export function Header() {
               <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9z" fill="currentColor" />
             </svg>
           </span>
-          <span className="font-display text-lg font-extrabold tracking-tight">{site.name}</span>
+          <span className="whitespace-nowrap font-display text-lg font-extrabold tracking-tight max-[359px]:hidden">{site.name}</span>
         </Link>
 
         <nav className="hidden items-center gap-8 text-sm text-cream/80 md:flex" aria-label="Điều hướng chính">
-          <Link href="/san-pham" className="hover:text-cream">Sản phẩm</Link>
-          <Link href="/#quy-trinh" className="hover:text-cream">Quy trình</Link>
-          <Link href="/san-pham/hop-qua-tet-dac-san-kho" className="hover:text-cream">Quà Tết</Link>
-          <Link href="/lien-he" className="hover:text-cream">Liên hệ</Link>
+          {NAV.map((l) => (
+            <Link key={l.href} href={l.href} className="hover:text-cream">{l.label}</Link>
+          ))}
         </nav>
 
+        <div className="flex items-center gap-2">
         <motion.div animate={controls} id="cart-icon">
           <Link
             href="/gio-hang"
@@ -84,6 +94,8 @@ export function Header() {
             </motion.span>
           </Link>
         </motion.div>
+        <MobileMenu links={MOBILE_NAV} open={menu} setOpen={setMenu} />
+        </div>
       </div>
     </header>
   );

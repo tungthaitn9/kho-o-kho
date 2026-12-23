@@ -11,7 +11,7 @@ const SPARKS = [
 ];
 
 /**
- * Đèn lồng nhỏ treo ở góc trái: đung đưa, toả sáng, lấp lánh; thỉnh thoảng hé nhãn "Lì xì Tết".
+ * Đèn lồng nhỏ (máy tính: góc trái dưới; điện thoại: treo trên đầu trang, giữa logo và giỏ hàng, để không che chữ): đung đưa, toả sáng, lấp lánh; thỉnh thoảng hé nhãn "Lì xì Tết".
  * Bấm vào để xem ngay màn Tết (ngựa → dê → lì xì với câu chúc).
  */
 export function TetLauncher({ onOpen }: { onOpen: () => void }) {
@@ -35,7 +35,7 @@ export function TetLauncher({ onOpen }: { onOpen: () => void }) {
 
   return (
     <motion.div
-      className="fixed top-[76px] left-2 z-40 md:top-auto md:bottom-28 md:left-5"
+      className="fixed top-[9px] right-[158px] z-[51] md:top-auto md:right-auto md:bottom-28 md:left-5 md:z-40"
       initial={{ y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: -30, opacity: 0, transition: { duration: 0.25 } }}
@@ -47,20 +47,20 @@ export function TetLauncher({ onOpen }: { onOpen: () => void }) {
         onPointerEnter={() => setHint(true)}
         onPointerLeave={() => setHint(false)}
         aria-label="Mở hiệu ứng Tết và nhận lì xì"
-        className="group relative block outline-none focus-visible:ring-2 focus-visible:ring-[#ffd166] rounded-full"
+        className="group relative block px-2.5 outline-none md:px-0 focus-visible:ring-2 focus-visible:ring-[#ffd166] rounded-full"
       >
         {/* quầng sáng */}
-        <span aria-hidden className="tet-launch-glow absolute top-[42%] left-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full" />
+        <span aria-hidden className="tet-launch-glow absolute top-[42%] left-1/2 size-12 md:size-20 -translate-x-1/2 -translate-y-1/2 rounded-full" />
         {SPARKS.map((s, i) => (
           <span
             key={i}
             aria-hidden
-            className="tet-launch-spark absolute size-1.5 rounded-full bg-[#ffe9a8]"
+            className="tet-launch-spark absolute hidden md:block size-1.5 rounded-full bg-[#ffe9a8]"
             style={{ left: s.x, top: s.y, animationDelay: `${s.d}s` }}
           />
         ))}
         <span className="tet-lantern relative block transition-transform duration-300 group-hover:scale-110 group-active:scale-95">
-          <svg viewBox="0 0 80 150" className="h-[64px] w-auto drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)] md:h-[96px]" aria-hidden>
+          <svg viewBox="0 0 80 150" className="h-[46px] w-auto drop-shadow-[0_6px_10px_rgb(0_0_0/0.5)] md:h-[96px]" aria-hidden>
             <line x1="40" y1="0" x2="40" y2="26" stroke="#ffd166" strokeWidth="3" />
             <rect x="27" y="22" width="26" height="11" rx="2" fill="#ffd166" />
             <ellipse cx="40" cy="70" rx="35" ry="39" fill="#d62828" />
@@ -78,7 +78,7 @@ export function TetLauncher({ onOpen }: { onOpen: () => void }) {
         <AnimatePresence>
           {hint && (
             <motion.span
-              className="pointer-events-none absolute top-1/2 left-full ml-2 block -translate-y-1/2 whitespace-nowrap rounded-full bg-gradient-to-b from-[#e63946] to-[#a4161a] px-3 py-1.5 text-xs font-bold text-[#ffe9a8] shadow-lg ring-1 ring-[#ffd166]/60"
+              className="pointer-events-none absolute top-full -right-24 mt-1.5 block whitespace-nowrap md:top-1/2 md:right-auto md:left-full md:mt-0 md:ml-2 md:-translate-y-1/2 rounded-full bg-gradient-to-b from-[#e63946] to-[#a4161a] px-3 py-1.5 text-xs font-bold text-[#ffe9a8] shadow-lg ring-1 ring-[#ffd166]/60"
               initial={{ opacity: 0, x: -8, scale: 0.8 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: -6, scale: 0.9 }}
